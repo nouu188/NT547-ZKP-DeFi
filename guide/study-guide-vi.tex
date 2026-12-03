@@ -1,19 +1,20 @@
-% Bản tiếng Việt của guide/study-guide.tex. Biên dịch bằng XeLaTeX:
+% Bản tiếng Việt của hướng dẫn học (phiên bản 2: giải thích bằng khái niệm đúng, không dùng ví von).
+% Bản cũ được lưu ở study-guide-vi-v1.tex. Biên dịch bằng XeLaTeX:
 % latexmk -xelatex -interaction=nonstopmode study-guide-vi.tex
 \documentclass[11pt,a4paper]{article}
 \usepackage{fontspec}
 \setmainfont{Inter}
 \usepackage{polyglossia}
 \setdefaultlanguage{vietnamese}
-\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[a4paper,margin=2.4cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{xcolor}
 \usepackage[most]{tcolorbox}
 \usepackage{enumitem}
 \usepackage{multicol}
 \usepackage{titlesec}
-\usepackage{graphicx}
 \titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex plus .1ex}
 \titlespacing*{\subsection}{0pt}{1.1ex plus .2ex}{0.4ex plus .1ex}
 \titlespacing*{\subsubsection}{0pt}{0.9ex plus .2ex}{0.3ex plus .1ex}
@@ -24,836 +25,962 @@
 \setlist{itemsep=0.1em,topsep=0.2em}
 \sloppy
 
-\newtcolorbox{optbox}{breakable, colback=gray!8, colframe=gray!60, fonttitle=\bfseries,
-  title={Chi tiết tùy chọn (có thể bỏ qua)}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
-\newtcolorbox{saybox}{breakable, colback=blue!4, colframe=blue!55!black, fonttitle=\bfseries,
-  title={Điều nên nói}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
-\newtcolorbox{analogybox}{breakable, colback=green!5, colframe=green!45!black, fonttitle=\bfseries,
-  title={Ví dụ so sánh}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
-\newtcolorbox{keybox}{breakable, colback=yellow!12, colframe=orange!70!black, fonttitle=\bfseries,
-  title={Ý chính}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
-\newtcolorbox{checkbox}{breakable, colback=red!3, colframe=red!50!black, fonttitle=\bfseries,
-  title={Tự kiểm tra}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
-\newtcolorbox{vibox}{breakable, colback=teal!5, colframe=teal!60!black, fonttitle=\bfseries,
-  title={Tóm tắt các cải tiến}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
+\tcbset{commonbox/.style={breakable, fonttitle=\bfseries, left=6pt, right=6pt, top=2pt, bottom=2pt,
+  boxsep=3pt, before skip=5pt, after skip=5pt}}
+\newtcolorbox{defbox}[1][Định nghĩa]{commonbox, colback=violet!4, colframe=violet!55!black, title={#1}}
+\newtcolorbox{exbox}[1][Ví dụ có số]{commonbox, colback=green!5, colframe=green!40!black, title={#1}}
+\newtcolorbox{optbox}{commonbox, colback=gray!8, colframe=gray!60, title={Chi tiết thêm (có thể bỏ qua khi đọc lần đầu)}}
+\newtcolorbox{saybox}{commonbox, colback=blue!4, colframe=blue!55!black, title={Điều nên nói}}
+\newtcolorbox{keybox}[1][Ý chính]{commonbox, colback=yellow!12, colframe=orange!70!black, title={#1}}
+\newtcolorbox{checkbox}{commonbox, colback=red!3, colframe=red!50!black, title={Tự kiểm tra}}
+\newtcolorbox{vibox}{commonbox, colback=teal!5, colframe=teal!60!black, title={Tóm tắt các cải tiến (theo khái niệm)}}
 
 % \say{nghĩa tiếng Việt}{câu tiếng Anh để nói}
 \newcommand{\say}[2]{\begin{saybox}#1\par\smallskip
   \textbf{Câu tiếng Anh để nói:} \textit{#2}\end{saybox}}
+% Đoạn "vì sao quan trọng cho dự án"
+\newcommand{\why}{\textbf{Vì sao quan trọng cho dự án.} }
+\newcommand{\Fp}{\mathbb{F}_p}
 
 \title{\textbf{Hướng dẫn học: Xấp xỉ hàm phi đa thức trong mạch ZK cho DeFi}\\[0.4em]
-\large Hướng dẫn cho người mới bắt đầu, dùng cho đồ án môn NT547}
+\large Giải thích từ khái niệm, cho người mới bắt đầu (đồ án môn NT547)}
 \author{Duong Phuoc Thinh (23521497), Cao Trinh Thinh (23521493)\\ \small Giảng viên hướng dẫn: Tran Tuan Dung}
 \date{}
 
 \begin{document}
 \maketitle
 
-\begin{keybox}
-\textbf{Ngân sách thời gian: khoảng 2 giờ.}
-
-\medskip
+\begin{keybox}[Ngân sách thời gian: khoảng 2,5 giờ]
 \begin{tabular}{@{}lr@{}}
 \toprule
 Phần & Thời gian \\
 \midrule
 0. Cách dùng hướng dẫn này & 5 phút \\
-1. Cấp độ 0: thế giới bằng lời đơn giản & 20 phút \\
-2. Bài toán cốt lõi và bốn kỹ thuật & 15 phút \\
-3. Bài báo chúng tôi tái lập & 8 phút \\
-4. Tái lập nghĩa là gì và chúng tôi thấy gì & 12 phút \\
-5. Những gì chúng tôi đã xây dựng & 5 phút \\
-6. Năm phát hiện, kèm ``điều nên nói'' & 15 phút \\
-7. Các cải tiến của chúng tôi, trong một trang & 12 phút \\
-8. Những hạn chế trung thực & 5 phút \\
-9. 10 slide, từng cái một & 10 phút \\
-10. Luyện tập hỏi đáp khi bảo vệ & 13 phút \\
+1. Blockchain, hợp đồng thông minh và DeFi & 10 phút \\
+2. Chứng minh không tiết lộ tri thức (ZKP) & 12 phút \\
+3. Trường hữu hạn, mạch số học và ràng buộc & 15 phút \\
+4. Số dấu phẩy cố định và cách đo sai số & 12 phút \\
+5. Các phương pháp xấp xỉ hàm phi đa thức & 20 phút \\
+6. Hai hệ chứng minh: Groth16 và UltraHonk & 8 phút \\
+7. Bài báo nhóm tái lập & 6 phút \\
+8. Tái lập: nhóm đã làm gì và thấy gì & 10 phút \\
+9. Những gì nhóm đã xây dựng & 4 phút \\
+10. Năm phát hiện, kèm ``điều nên nói'' & 12 phút \\
+11. Các cải tiến của nhóm & 10 phút \\
+12. Những hạn chế trung thực & 4 phút \\
+13. Bộ slide 10 trang, từng slide một & 10 phút \\
+14. Luyện tập hỏi đáp khi bảo vệ & 12 phút \\
 \midrule
-Tổng cộng & 120 phút \\
+Tổng cộng & 150 phút \\
 \bottomrule
 \end{tabular}
-
 \end{keybox}
 
 \section*{0. Cách dùng hướng dẫn này}
-Bạn có nhiều thứ cần học trong thời gian ngắn. Hãy đọc theo thứ tự sau:
+Hãy đọc theo thứ tự sau:
 
 \begin{enumerate}
-  \item \textbf{Hướng dẫn này.} Nó giải thích mọi ý tưởng bạn cần, từ con số không. Nó bám theo tiêu chí của môn học: \emph{đọc} một bài báo xếp hạng CORE, \emph{tái lập} một phần của bài đó, \emph{đo} kết quả, và \emph{cải tiến} hoặc mở rộng công việc.
-  \item \textbf{10 slide kèm ghi chú người nói} trong \texttt{slides/slides-notes.pdf}. Các ghi chú nhắc lại những ý chính bằng lời bạn sẽ dùng khi thuyết trình.
-  \item \textbf{Bảng tóm tắt} (trang cuối trước phần đáp án). Hãy đọc ngay trước khi trình bày.
+  \item \textbf{Hướng dẫn này.} Nó giải thích mọi khái niệm bạn cần, từ đầu. Nó bám theo tiêu chí của môn học: \emph{đọc} một bài báo xếp hạng CORE, \emph{tái lập} một phần của bài đó, \emph{đo} kết quả, và \emph{cải tiến} hoặc mở rộng.
+  \item \textbf{Bộ slide 10 trang} \texttt{slides/NT547\_Nhom10\_BaoCaoTienDo.pptx}. Mỗi slide có ghi chú người nói (speaker notes) bằng tiếng Việt. Mục~\ref{sec:slides} giải thích từng slide.
+  \item \textbf{Bảng tóm tắt một trang} (trước phần đáp án). Hãy đọc ngay trước khi trình bày.
 \end{enumerate}
 
-Bạn \textbf{không} cần đọc bài báo nghiên cứu. Mọi thứ bạn cần để trình bày đồ án đều có ở đây. Sản phẩm viết chính thức là báo cáo, \texttt{report/main.pdf}.
+Bạn \textbf{không} cần đọc bài báo gốc. Sản phẩm viết chính thức là báo cáo \texttt{report/main.pdf}.
 
-Các hộp xám ghi ``Chi tiết tùy chọn'' chứa công thức. Hãy bỏ qua chúng khi đọc lần đầu. Hộp xanh lá đưa ra một so sánh đời thường. Hộp xanh dương đưa ra một câu bạn có thể nói thành tiếng. Các con số là kết quả đo được của đồ án, và chúng được giữ đúng như đã viết.
+\textbf{Cách trình bày của hướng dẫn.} Mỗi khái niệm đi theo ba bước:
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Định nghĩa} (hộp tím): khái niệm đúng, nói ngắn gọn.
+  \item \textbf{Ví dụ có số} (hộp xanh lá): một phép tính nhỏ với số thật. Mọi phép tính trong các hộp này đã được kiểm tra lại bằng Python.
+  \item \textbf{Vì sao quan trọng cho dự án}: khái niệm đó xuất hiện ở đâu trong kết quả của nhóm.
+\end{enumerate}
+Hộp xám chứa chi tiết thêm, có thể bỏ qua lần đầu. Hộp xanh dương là câu bạn có thể nói khi thuyết trình. Thuật ngữ tiếng Anh được ghi trong ngoặc ở lần dùng đầu tiên. Số thập phân viết theo kiểu Việt Nam: $0{,}75$ nghĩa là ba phần tư. Mọi con số kết quả là số đo thật của đồ án (nguồn: \texttt{notes/findings.md}); hãy dùng đúng như đã viết.
 
-\section{Cấp độ 0: thế giới bằng lời đơn giản}\label{sec:level0}
-\textit{Thời gian: 20 phút.}
+% =====================================================================
+\section{Blockchain, hợp đồng thông minh và DeFi}\label{sec:defi}
+\textit{Thời gian: 10 phút.}
 
-\subsection{Blockchain là một cuốn sổ dùng chung}
-Hãy tưởng tượng một cuốn sổ mà nhiều người cùng giữ bản sao. Mỗi trang mới được liên kết với trang trước đó, và mọi người đều kiểm tra từng mục mới. Nếu một người lén sửa một mục cũ, các bản sao sẽ không còn khớp nhau, và những người khác sẽ nhận ra. Không ai cần được tin tưởng để giữ cuốn sổ trung thực. Các quy tắc làm việc đó.
+\begin{defbox}
+\textbf{Blockchain} là một sổ cái phân tán (distributed ledger): một danh sách các khối (block) giao dịch, mỗi khối chứa giá trị băm (hash) của khối trước. Nhiều máy (node) cùng giữ bản sao và cùng kiểm tra mỗi khối mới theo một giao thức đồng thuận (consensus). Sửa một khối cũ sẽ làm thay đổi hash của nó, nên mọi khối sau không còn khớp và các node khác từ chối.
 
-Đó là blockchain. Nó là một bản ghi dùng chung mà không ai có thể sửa lén.
+\textbf{Token} là một tài sản số mà số dư được ghi trên blockchain.
 
-\subsection{Token và hợp đồng thông minh}
-\textbf{Token} là một đơn vị kỹ thuật số được ghi trong cuốn sổ đó, chẳng hạn một đồng coin hoặc một phần của một quỹ.
+\textbf{Hợp đồng thông minh (smart contract)} là một chương trình được lưu trên blockchain. Khi có giao dịch gọi đến, mọi node chạy cùng đoạn mã đó một cách tất định (deterministic) và ghi kết quả vào sổ cái.
 
-\textbf{Hợp đồng thông minh (smart contract)} là một chương trình được lưu trong cuốn sổ. Nó tự động chạy khi có người gửi đúng đầu vào.
+\textbf{DeFi (decentralized finance, tài chính phi tập trung)} là các dịch vụ tài chính chạy bằng hợp đồng thông minh trên blockchain, không qua trung gian như ngân hàng hay sàn môi giới. Ví dụ quan trọng nhất là \textbf{AMM (automated market maker, bộ tạo lập thị trường tự động)}: một quỹ thanh khoản (pool) giữ hai token, và một \textbf{công thức} tính giá. Uniswap và Balancer là hai AMM lớn.
+\end{defbox}
 
-\begin{analogybox}
-Hợp đồng thông minh giống như một máy bán hàng tự động. Bạn bỏ đúng tiền xu vào và bấm B4. Máy đưa cho bạn món ăn nhẹ. Không có nhân viên bán hàng nào tham gia, và các quy tắc giống nhau với tất cả mọi người.
-\end{analogybox}
-
-\subsection{DeFi, hoán đổi và bộ tạo lập thị trường tự động}
-\textbf{Tài chính phi tập trung (decentralized finance, DeFi)} nghĩa là các dịch vụ tài chính do hợp đồng thông minh điều hành thay vì ngân hàng hay môi giới. Thao tác DeFi phổ biến nhất là \textbf{hoán đổi (swap)}: bạn đưa một token và nhận về một token khác.
-
-Hoán đổi cần có giá. Một \textbf{quỹ thanh khoản (pool)} giữ hai loại token, và một \textbf{công thức} đặt giá. Đó là \textbf{bộ tạo lập thị trường tự động (automated market maker, AMM)}. Không có người nào đặt giá, và cũng không có sổ lệnh.
-
-Dưới đây là một ví dụ nhỏ theo kiểu Uniswap.
-
+\begin{exbox}[Ví dụ có số: hoán đổi (swap) trên AMM kiểu Uniswap]
+Quy tắc của quỹ: $x \cdot y = k$, với $x$, $y$ là hai số dư.
 \begin{itemize}
-  \item Quỹ giữ 100 token A và 100 token B.
-  \item Một người giao dịch đưa vào 10 token A. Quỹ bây giờ giữ 110 token A.
-  \item Quỹ vẫn phải giữ nguyên ``tích'' của hai số dư, nên nó giữ lại khoảng 90.9 token B.
-  \item Vì vậy người giao dịch nhận được khoảng $100 - 90.9 = 9.1$ token B.
+  \item Quỹ giữ 100 token A và 100 token B, nên $k = 100 \cdot 100 = 10000$.
+  \item Người giao dịch đưa vào 10 A. Số dư A mới là 110.
+  \item Số dư B mới phải là $10000 / 110 \approx 90{,}9$.
+  \item Người giao dịch nhận $100 - 90{,}9 = 9{,}1$ B.
+\end{itemize}
+Giá phụ thuộc quy mô giao dịch: đưa 10 A chỉ nhận 9,1 B.
+\end{exbox}
+
+\textbf{Các công thức DeFi trong dự án.} Balancer cho phép quỹ có trọng số không đều (ví dụ 80/20). Lượng token nhận được khi đưa vào $A_{\text{in}}$ là
+\[ A_{\text{out}} = B_{\text{out}} \left(1 - b^{w}\right), \qquad b = \frac{B_{\text{in}}}{B_{\text{in}} + A_{\text{in}}}, \]
+với $w$ là tỉ số trọng số. Lũy thừa không nguyên $b^{w}$ được tính bằng $b^{w} = e^{w \ln b}$, nên cần $e^{x}$ và $\ln x$. Uniswap v3 cần $\sqrt{1{,}0001^{t}}$ (từ ``tick'' $t$ sang giá). Định giá quyền chọn Black--Scholes cần $\ln$, $\sqrt{\cdot}$, $e^{x}$ và hàm phân phối chuẩn $\Phi$. Đây đều là \textbf{hàm phi đa thức (non-polynomial functions)}: không thể viết đúng bằng hữu hạn phép cộng và nhân.
+
+\subsection{Vì sao phép tính phải chính xác, và làm tròn phải đúng hướng}
+\begin{defbox}
+\textbf{Trả dư (overpayment)}: quỹ trả cho người giao dịch nhiều hơn giá trị đúng của công thức. Nếu sai số làm tròn có lợi cho người giao dịch, một kẻ tấn công có thể lặp lại giao dịch nhiều lần và rút dần tài sản của quỹ. Vì vậy quy tắc là: \textbf{mọi phép làm tròn phải có lợi cho quỹ} (làm tròn số tiền trả ra xuống dưới).
+\end{defbox}
+
+\why Dự án đo hai thứ cho mỗi công thức DeFi: sai số tương đối lớn nhất, và tỉ lệ giao dịch bị trả dư. Ví dụ, công thức Balancer trực tiếp trả dư trong 48,9\% giao dịch (mục~\ref{sec:findings}, Phát hiện E).
+
+% =====================================================================
+\section{Chứng minh không tiết lộ tri thức (ZKP)}\label{sec:zkp}
+\textit{Thời gian: 12 phút.}
+
+\begin{defbox}
+\textbf{Chứng minh không tiết lộ tri thức (zero-knowledge proof, ZKP)} là một giao thức mật mã cho phép một bên, \textbf{người chứng minh (prover)}, thuyết phục bên kia, \textbf{người kiểm tra (verifier)}, rằng một mệnh đề là đúng, mà không tiết lộ thêm thông tin nào ngoài việc mệnh đề đúng. Ba tính chất:
+\begin{itemize}
+  \item \textbf{Đầy đủ (completeness)}: nếu mệnh đề đúng và prover làm đúng giao thức, verifier chấp nhận.
+  \item \textbf{Đúng đắn (soundness)}: nếu mệnh đề sai, prover gian lận chỉ thuyết phục được verifier với xác suất không đáng kể.
+  \item \textbf{Không tiết lộ (zero-knowledge)}: verifier không học được gì về các giá trị bí mật.
+\end{itemize}
+\textbf{zk-SNARK} (zero-knowledge Succinct Non-interactive ARgument of Knowledge): proof \emph{ngắn} (vài trăm byte đến vài chục KB), \emph{kiểm tra nhanh} (mili-giây), và \emph{không tương tác} (prover gửi một thông điệp duy nhất). Groth16 và UltraHonk đều là zk-SNARK.
+\end{defbox}
+
+\begin{defbox}[Định nghĩa: witness, proof, khóa]
+\begin{itemize}
+  \item \textbf{Đầu vào công khai (public input)}: giá trị verifier biết, ví dụ kết quả của phép tính.
+  \item \textbf{Witness (nhân chứng)}: toàn bộ giá trị bí mật và giá trị trung gian mà prover dùng để thỏa mọi ràng buộc của phép tính.
+  \item \textbf{Proof (bằng chứng)}: chuỗi byte ngắn do prover tạo từ witness.
+  \item Verifier kiểm tra proof bằng \textbf{khóa kiểm tra (verification key)} và đầu vào công khai. Verifier \textbf{không tính lại} phép tính và không thấy witness.
+\end{itemize}
+\end{defbox}
+
+\begin{exbox}
+Mệnh đề: ``Tôi biết một số $x$ sao cho $x^{2} + 3 = 28$''.
+\begin{itemize}
+  \item Đầu vào công khai: $y = 28$.
+  \item Witness: $x = 5$ và giá trị trung gian $t = x \cdot x = 25$.
+  \item Prover tạo proof rằng tồn tại $(x, t)$ thỏa $t = x \cdot x$ và $t + 3 = 28$. Verifier kiểm tra proof và tin rằng mệnh đề đúng, nhưng không biết $x = 5$.
+\end{itemize}
+\end{exbox}
+
+\textbf{ZKP được dùng trong DeFi thế nào.}
+\begin{itemize}
+  \item \textbf{Rollup}: một bên xử lý nhiều giao dịch ngoài chuỗi chính, rồi đăng \emph{một} proof rằng mọi giao dịch đều được tính đúng theo quy tắc. Chuỗi chính chỉ kiểm tra proof, rẻ hơn nhiều so với chạy lại từng giao dịch.
+  \item \textbf{Giao dịch riêng tư}: chứng minh một giao dịch hợp lệ mà không công khai số tiền.
 \end{itemize}
 
-Người giao dịch đưa 10 A và nhận 9.1 B, vì mỗi đơn vị A thêm vào làm A rẻ đi. Đây là cách giá thay đổi theo quy mô giao dịch.
-
-\begin{optbox}
-Với quỹ này, quy tắc là $x \cdot y = k$, trong đó $x$ và $y$ là hai số dư. Ở đây $k = 100 \cdot 100 = 10{,}000$, nên số dư B mới là $10{,}000 / 110 \approx 90.9$. Uniswap v3 dùng một công thức phức tạp hơn. Balancer cho phép quỹ có trọng số không đều, chẳng hạn 80\% một token và 20\% token còn lại. Công thức của nó cần một lũy thừa $x^{w}$, trong đó $w$ là trọng số. Các lũy thừa như vậy là lý do dự án cần $\exp$ và $\ln$ (xem mục~\ref{sec:tricks}).
-\end{optbox}
-
-\subsection{Vì sao phép tính phải chính xác tuyệt đối}
-Tiền di chuyển trong DeFi. Một sai số nhỏ trong công thức không phải là sai làm tròn vô hại. Nó có thể là một khoản thua lỗ.
-
-Giả sử một quỹ làm tròn số tiền chi trả lên thay vì xuống. Mỗi giao dịch đưa cho người giao dịch nhiều hơn một phần trăm xu. Một bot lặp lại giao dịch một triệu lần sẽ thu về toàn bộ phần chênh lệch đó. Đây gọi là \textbf{trả dư (overpayment)}, và đó là lý do hướng làm tròn là một phần của thiết kế.
-
-\begin{keybox}
-Từ đó suy ra hai quy tắc. Thứ nhất, phép xấp xỉ phải chính xác. Thứ hai, mọi phép làm tròn phải có lợi cho quỹ, để người giao dịch không bao giờ có thể lợi dụng nó để kiếm lời.
-\end{keybox}
-
-\subsection{Chứng minh không tiết lộ kiến thức là gì}
-Một \textbf{chứng minh không tiết lộ kiến thức (zero-knowledge proof, ZKP)} cho phép một người (\textbf{người chứng minh}, tức \textbf{prover}) thuyết phục người khác (\textbf{người kiểm tra}, tức \textbf{verifier}) rằng một phát biểu là đúng, mà không tiết lộ vì sao nó đúng.
-
-\begin{analogybox}
-Giả sử bạn đã giải xong một câu Sudoku khó, và bạn bè muốn bằng chứng. Bạn không cần phải cho họ xem bảng số đã điền. Bạn có thể chứng minh mình có lời giải theo cách thuyết phục bạn bè, nhưng không tiết lộ gì về lời giải. Trong một ZKP thật, ``lời giải'' là đầu vào bí mật, còn bằng chứng là một chuỗi dữ liệu ngắn mà bất kỳ ai cũng có thể kiểm tra nhanh.
-\end{analogybox}
-
-Một ZKP tốt có ba tính chất. Nếu phát biểu là đúng, một người chứng minh trung thực luôn có thể thuyết phục người kiểm tra (\textbf{tính đầy đủ, completeness}). Nếu phát biểu là sai, một người chứng minh gian lận không thể thuyết phục người kiểm tra, trừ khi với xác suất không đáng kể (\textbf{tính đúng đắn, soundness}). Người kiểm tra không biết thêm gì ngoài chính phát biểu (\textbf{không tiết lộ kiến thức, zero knowledge}).
-
-\textbf{Vì sao DeFi dùng chúng.}
-\begin{itemize}
-  \item Một \textbf{rollup} xử lý nhiều giao dịch ngoài chuỗi chính. Sau đó nó đăng một bằng chứng ngắn xác nhận mọi giao dịch đều tuân theo quy tắc. Chuỗi chính kiểm tra bằng chứng, rẻ hơn nhiều so với chạy lại từng giao dịch.
-  \item \textbf{Giao dịch riêng tư} có thể chứng minh một giao dịch hợp lệ mà không công khai số tiền.
-\end{itemize}
-
-Dự án của chúng tôi nghiên cứu công dụng đầu tiên: bằng chứng phải cho thấy một công thức đã được tính đúng.
-
-\subsection{Mạch, ràng buộc và hình ảnh chiếc máy tính}
-Một ZKP không hiểu trực tiếp công thức. Trước hết công thức phải được viết thành một \textbf{mạch (circuit)}.
-
-\begin{analogybox}
-Mạch là một chiếc máy tính chỉ có nút $+$ và $\times$. Mỗi bước tính toán trở thành một bước trên chiếc máy này. Một \textbf{ràng buộc (constraint)} là một quy tắc mà máy kiểm tra, chẳng hạn ``$a \times b$ phải bằng $c$''. Một chứng minh khẳng định rằng mọi quy tắc đều đúng với một bộ giá trị nào đó. Toàn bộ danh sách giá trị được gọi là \textbf{nhân chứng (witness)}.
-\end{analogybox}
-
-Một số từ hữu ích:
-\begin{itemize}
-  \item Một \textbf{gợi ý (hint)} là một giá trị người chứng minh cung cấp để công việc dễ hơn. Ví dụ, người chứng minh có thể nói ``đáp số là 2''. Khi đó mạch phải kiểm tra gợi ý có đúng không. Một gợi ý không được kiểm tra là một lỗ hổng bảo mật (xem mục~\ref{sec:built}).
-  \item \textbf{R1CS} (hệ ràng buộc hạng 1) là một cách chuẩn để viết ràng buộc. Nó được hệ chứng minh Groth16 sử dụng.
-  \item \textbf{Cổng (gate)} là cùng một ý tưởng nhưng trong một kiểu hệ chứng minh khác, gọi là UltraHonk.
-\end{itemize}
-
-\subsection{Số dấu phẩy cố định: lưu tiền theo xu}
-Một chứng minh trên máy tính chỉ làm việc với số nguyên. Vì vậy các số thực được lưu dưới dạng số nguyên đã nhân với một tỉ lệ.
-
-\begin{analogybox}
-Các cửa hàng lưu tiền theo xu. Giá 3.25 trở thành số nguyên 325. Phép tính với xu là chính xác, và bạn chỉ chia cho 100 khi hiển thị kết quả. Một số \textbf{số dấu phẩy cố định (fixed point)} hoạt động giống vậy, nhưng với tỉ lệ nhị phân.
-\end{analogybox}
-
-Trong dự án này, tỉ lệ là $f = 32$. Một số thực $x$ được lưu thành $X = \text{round}(x \cdot 2^{32})$. Điều này cho độ phân giải khoảng $2^{-32}$, tức xấp xỉ $2 \times 10^{-10}$.
-
-\subsection{Trường số: một chiếc máy tính tự quay vòng}
-Các giá trị trong mạch sống trong một \textbf{trường số hữu hạn (finite field)}. Ở đây, điều đó nghĩa là mọi kết quả được lấy theo modulo một số nguyên tố $p$ rất lớn. Dự án dùng đường cong BN254, nơi $p$ xấp xỉ $2^{254}$.
-
-\begin{analogybox}
-Đồng hồ đo quãng đường trên ô tô quay về số 0 sau khi đạt 999,999 km. Đi thêm một kilômét và bạn đọc được 0. Trong trường số, một kết quả lớn hơn $p$ sẽ quay vòng thành một số nhỏ, trông sai. Máy tính không báo lỗi. Nó âm thầm cho ra đáp số sai.
-\end{analogybox}
-
-Sự quay vòng này rất quan trọng. Trong phát hiện về Uniswap (mục~\ref{sec:findings}), chúng tôi thấy một công thức DeFi trên chuỗi gặp đúng hiện tượng này.
+\why Dự án nghiên cứu trường hợp thứ nhất: proof phải khẳng định rằng một công thức DeFi (có $e^{x}$, $\ln x$, $\sqrt{x}$) đã được tính đúng, với sai số đã biết.
 
 \begin{checkbox}
 \begin{enumerate}
-  \item Vì sao làm tròn trong DeFi phải có lợi cho quỹ?
-  \item Trong ví dụ Sudoku, ai là người chứng minh, và người kiểm tra phải biết điều gì?
-  \item Điều gì xảy ra với một số lớn hơn kích thước trường $p$?
+  \item Nêu ba tính chất của ZKP, mỗi tính chất một câu.
+  \item Trong ví dụ $x^{2} + 3 = 28$, đâu là đầu vào công khai và đâu là witness?
+  \item Verifier có tính lại phép tính không?
 \end{enumerate}
-Đáp án ở cuối hướng dẫn này.
+Đáp án ở cuối hướng dẫn.
 \end{checkbox}
 
-\section{Bài toán cốt lõi và bốn kỹ thuật}\label{sec:tricks}
-\textit{Thời gian: 15 phút.}
+% =====================================================================
+\section{Trường hữu hạn, mạch số học và ràng buộc}\label{sec:circuit}
+\textit{Thời gian: 15 phút. Đây là phần nền tảng nhất; mọi kết quả về chi phí đều dựa vào nó.}
 
-\subsection{Vì sao một số hàm khó tính}
-Một mạch chỉ biết cộng và nhân, và chỉ có vậy. Bốn hàm không thể tính chính xác theo cách này: $e^{x}$ (hàm mũ, dùng cho lũy thừa và lãi suất), $\ln x$ (logarit), $\sqrt{x}$ (căn bậc hai), và $\sigma(x)$ (hàm sigmoid, một đường cong hình chữ S đi từ 0 đến 1, dùng trong học máy và định giá quyền chọn).
+\subsection{Trường hữu hạn \texorpdfstring{$\Fp$}{Fp}}
+\begin{defbox}
+\textbf{Trường hữu hạn (finite field)} $\Fp$ là tập các số nguyên $\{0, 1, \dots, p-1\}$ với $p$ là số nguyên tố, trong đó cộng và nhân được tính \textbf{modulo $p$}. Dự án dùng trường vô hướng của đường cong \textbf{BN254}, với $p \approx 2^{254}$ (một số nguyên tố 254 bit). Mọi giá trị trong mạch đều là phần tử của $\Fp$.
+\end{defbox}
 
-Mỗi hàm trong số này cần một \textbf{xấp xỉ (approximation)}: một công thức chỉ dùng $+$ và $\times$ và cho kết quả gần đúng.
-
-\subsection{Độ chính xác và chi phí là một sự đánh đổi}
-Một phép xấp xỉ tốt hơn dùng nhiều bước hơn, và nhiều bước làm tốn thêm công sức chứng minh. Một phép xấp xỉ rẻ thì kém chính xác hơn. Vì vậy mỗi thiết kế chọn một điểm trên sự đánh đổi này.
-
-Chúng tôi đo độ chính xác bằng \textbf{bit sai số (error bits)}. Ý tưởng rất đơn giản. Sai số $2^{-20}$ xấp xỉ một phần triệu. Với 32 bit sau dấu nhị phân, sai số $2^{-20}$ bằng $2^{12}$ đơn vị của chữ số cuối. Vì vậy $2^{-20}$ tương ứng với \textbf{12 bit sai số}. Số bit sai số càng nhỏ thì kết quả càng chính xác.
-
-Hai mục tiêu của dự án là $\varepsilon = 2^{-12}$ và mục tiêu nghiêm ngặt $\varepsilon = 2^{-20}$.
-
-\subsection{Kỹ thuật 1: bảng tra cứu (bảng giá)}
-Chia miền đầu vào thành $2^s$ ô. Với mỗi ô, lưu sẵn một đáp số trong bảng. Để tính hàm, tìm ô chứa đầu vào và đọc đáp số.
-
-\begin{analogybox}
-Bảng giá ở cửa hàng. Mỗi món có một giá, và bạn tra cứu. Bảng này dễ lập, nhưng nếu bảng ngắn thì giá chỉ là ước lượng thô. Một bảng 256 mục thường quá thô so với mục tiêu.
-\end{analogybox}
-
-\subsection{Kỹ thuật 2: đa thức từng khúc (cắt đường cong thành nhiều đoạn)}
-Chia miền đầu vào thành $2^s$ đoạn. Trên mỗi đoạn, dùng một đa thức ngắn, tức là một đường cong đơn giản được xây dựng từ $+$ và $\times$. \textbf{Bậc (degree)} $d$ là lũy thừa cao nhất trong đa thức đó, và nó quyết định đường cong được phép uốn nhiều đến đâu.
-
-\begin{analogybox}
-Vẽ một con đường quanh co bằng những đoạn thước thẳng ngắn. Càng nhiều đoạn thì con đường càng mượt. Những đoạn có thể uốn cong, tức bậc cao hơn, cần ít đoạn hơn để khớp cùng một con đường.
-\end{analogybox}
-
-\subsection{Kỹ thuật 3: thu hẹp miền (rút gọn bài toán trước)}
-Nhiều hàm dễ tính với đầu vào nhỏ và khó tính với đầu vào lớn. \textbf{Thu hẹp miền (range reduction)} viết đầu vào thành một phần lớn, dễ tính cộng với một phần dư nhỏ, rồi chỉ xấp xỉ phần dư.
-
-Với hàm mũ, đồng nhất thức $e^{x} = 2^{k} \cdot e^{r}$ làm được việc này. Ở đây $k$ là một số nguyên và $r$ là một phần dư nhỏ. Thừa số $2^{k}$ rẻ để tính từ các bit của $k$.
-
-\begin{analogybox}
-Đồng hồ đo quãng đường chỉ 4,213.7 km. Bạn không cần xấp xỉ toàn bộ số đọc. Hãy đếm số vòng đủ của bánh xe, việc này dễ, rồi chỉ xấp xỉ quãng đường còn lại nhỏ hơn.
-\end{analogybox}
-
-\begin{optbox}
-Với $x = k \ln 2 + r$, ta có $e^{x} = e^{k \ln 2} e^{r} = 2^{k} e^{r}$. Dự án chọn $k$ sao cho $r \in [-1/2, 1/2)$. Với logarit, thu hẹp miền cũng tách ra một lũy thừa của hai theo cách tương tự.
-\end{optbox}
-
-\subsection{Kỹ thuật 4: gợi ý rồi kiểm tra (người chứng minh cho biết, mạch kiểm tra)}
-Đôi khi kiểm tra một đáp số dễ hơn là tính ra nó. Người chứng minh cung cấp đáp số như một gợi ý, và mạch chỉ việc xác minh nó.
-
-Lấy căn bậc hai của 7. Đáp số là 2, vì $2 \cdot 2 = 4 \le 7 < 9 = 3 \cdot 3$. Vì vậy mạch kiểm tra hai bất đẳng thức, $Y^{2} \le X$ và $X < (Y+1)^{2}$, chỉ dùng $\times$ và kiểm tra miền giá trị. Phép kiểm tra chỉ đạt khi phần nguyên đúng. Kết quả là chính xác tuyệt đối.
-
-\begin{analogybox}
-Một giáo viên chấm bài của học sinh. Kiểm tra $12 \times 13 = 156$ thì nhanh. Tự tính từ đầu thì chậm hơn. Người chứng minh làm phần việc chậm, còn mạch làm phần kiểm tra nhanh.
-\end{analogybox}
-
-\subsection{Hai phương pháp khác, mỗi phương pháp một câu}
+\begin{exbox}[Ví dụ có số: số học trong trường nhỏ $p = 17$]
 \begin{itemize}
-  \item \textbf{Xấp xỉ Padé (Padé approximation)} viết hàm dưới dạng tỉ số của hai đa thức nhỏ. Tỉ số này thường khớp một đường cong với ít số hạng hơn một đa thức duy nhất.
-  \item \textbf{Cầu phương Gauss--Legendre (GL)} ước lượng diện tích dưới một đường cong bằng cách tính giá trị của đường cong tại vài điểm được chọn kỹ rồi cộng chúng với các trọng số cố định. Dự án của chúng tôi dùng nó cho logarit và để kiểm tra hàm mũ.
+  \item Nhân: $5 \cdot 4 = 20 \equiv 3 \pmod{17}$. Kết quả ``quay vòng'' (wrap around) và không có báo lỗi.
+  \item ``Chia'' trong trường là nhân với nghịch đảo: $2^{-1} = 9$ vì $2 \cdot 9 = 18 \equiv 1$. Vậy $7/2$ trong $\mathbb{F}_{17}$ là $7 \cdot 9 = 63 \equiv 12$, \textbf{không phải} $3{,}5$ và cũng không phải phần nguyên $3$.
+\end{itemize}
+\end{exbox}
+
+\why Ví dụ thứ hai cho thấy phép chia của trường khác phép chia số nguyên mà công thức tài chính cần. Ví dụ thứ nhất là hiện tượng \textbf{tràn trường (field overflow)}: nếu một tích thật lớn hơn $p$, giá trị trong mạch sai một cách âm thầm. Mã Uniswap v3 nhân hai số tới $2^{256} > p$ (Phát hiện E3).
+
+\subsection{Mạch số học và ràng buộc}
+\begin{defbox}
+\textbf{Mạch số học (arithmetic circuit)} là cách biểu diễn một phép tính chỉ bằng phép cộng và phép nhân trên $\Fp$. Mỗi phép nhân giữa hai giá trị chưa biết tạo ra một \textbf{ràng buộc (constraint)}: một phương trình mà witness phải thỏa. Phép cộng và nhân với hằng số là \textbf{tuyến tính (linear)}, thường không tốn ràng buộc riêng. \textbf{Chi phí} của proof tăng theo \textbf{số ràng buộc} (hoặc \textbf{số cổng, gates}): số này càng nhỏ, tạo proof càng nhanh và tốn ít bộ nhớ.
+\end{defbox}
+
+\begin{exbox}[Ví dụ có số: $y = x^{2} + 3$]
+Viết thành mạch:
+\begin{enumerate}
+  \item Biến trung gian $t = x \cdot x$: \textbf{1 ràng buộc nhân}.
+  \item $y = t + 3$: tuyến tính, gộp được vào ràng buộc khác.
+\end{enumerate}
+Với $x = 5$: $t = 25$, $y = 28$. Witness là $(x, t) = (5, 25)$. Mạch có 1 ràng buộc nhân. Một đa thức bậc $d$ tính theo sơ đồ Horner cần $d$ phép nhân, tức khoảng $d$ ràng buộc nhân.
+\end{exbox}
+
+\textbf{Hai cách viết ràng buộc dùng trong dự án.}
+\begin{itemize}
+  \item \textbf{R1CS (rank-1 constraint system)}, dùng bởi Groth16: mỗi ràng buộc có dạng $a \cdot b = c$, trong đó $a$, $b$, $c$ là các tổ hợp tuyến tính của biến. Ví dụ trên: $(x)\cdot(x) = (y - 3)$. Chi phí = \textbf{số ràng buộc R1CS}.
+  \item \textbf{UltraHonk} (họ PLONK, ``PLONK-ish''): phép tính được chia thành các \textbf{cổng (gates)}, mỗi cổng là một phương trình nhỏ với vài dây vào. Hệ này có thêm \textbf{lookup}: chứng minh một giá trị nằm trong một bảng cố định với chi phí thấp. Chi phí = \textbf{số cổng}.
 \end{itemize}
 
-Hai phương pháp này đến từ bài báo ở mục tiếp theo. Bài báo đó là điểm so sánh chính của dự án.
+\begin{defbox}[Định nghĩa: độ sâu nhân]
+\textbf{Độ sâu nhân (multiplicative depth)} là số phép nhân nối tiếp dài nhất trên một đường từ đầu vào đến đầu ra. Horner cho đa thức bậc $d$ có độ sâu $d$. Bài báo gốc nhấn mạnh độ sâu; trong SNARK, chi phí chủ yếu theo \emph{tổng số} ràng buộc/cổng, không theo độ sâu.
+\end{defbox}
 
-\subsection{Hai hệ chứng minh, hai bảng giá}
-Chi phí của một mạch phụ thuộc vào hệ chứng minh.
+\subsection{Vì sao không có phép chia, căn, so sánh: cách ``gợi ý rồi kiểm tra''}
+\begin{defbox}
+Trong $\Fp$ chỉ có cộng và nhân là phép cơ bản. Phép chia số nguyên, căn bậc hai và so sánh ($a < b$) phải được \textbf{mô phỏng}. Cách chuẩn là \textbf{gợi ý rồi kiểm tra (hint-and-verify)}: prover tính đáp án bên ngoài mạch và đưa vào như một phần của witness (gọi là \textbf{hint}); mạch chỉ \emph{kiểm tra} đáp án bằng phép nhân và \textbf{kiểm tra phạm vi (range check)}.
+\end{defbox}
 
+\begin{exbox}[Ví dụ có số: chia số nguyên và căn bậc hai]
+\textbf{Chia lấy phần nguyên $7 \div 2$.} Prover đưa $q = 3$, $r = 1$. Mạch kiểm tra $q \cdot 2 + r = 7$ (1 ràng buộc) và $0 \le r < 2$ (range check). Chỉ có đúng một cặp $(q, r)$ thỏa cả hai, nên prover không thể gian lận.
+
+\textbf{Căn bậc hai nguyên của 7.} Prover đưa $y = 2$. Mạch kiểm tra
+\[ y^{2} = 4 \le 7 \quad\text{và}\quad (y+1)^{2} = 9 > 7. \]
+Chỉ $y = 2$ thỏa cả hai, nên kết quả là $\lfloor\sqrt{7}\rfloor$ \textbf{chính xác tuyệt đối}.
+\end{exbox}
+
+\begin{defbox}[Định nghĩa: kiểm tra phạm vi]
+\textbf{Range check} chứng minh $0 \le r < 2^{n}$. Trong \textbf{R1CS}, cách chuẩn là tách $r$ thành $n$ bit: $r = \sum_{i} b_i 2^{i}$ và $b_i (b_i - 1) = 0$ cho mỗi bit, tức \textbf{khoảng 1 ràng buộc cho mỗi bit}. Trong \textbf{UltraHonk}, range check được làm bằng \textbf{lookup} vào bảng có sẵn, nên chi phí mỗi bit nhỏ hơn nhiều; đổi lại có một chi phí cố định khoảng 2800 cổng khi mạch dùng range check.
+\end{defbox}
+
+\why Kiểm tra $r < 2$ ở trên chỉ cần 1 bit. Trong mạch thật, số dư của phép chia số dấu phẩy cố định có khoảng 32 bit hoặc hơn, nên trong R1CS tốn khoảng chừng ấy ràng buộc. Đây chính là cơ chế làm Padé và Gauss--Legendre đắt trên Groth16 nhưng rẻ trên UltraHonk (Phát hiện B).
+
+\begin{keybox}[Bảo mật: hint thiếu ràng buộc]
+Một hint không được kiểm tra đầy đủ là một lỗ hổng (lỗi \emph{under-constrained}). Ví dụ: nếu mạch căn bậc hai chỉ kiểm tra $y^{2} \le x$ mà quên $(y+1)^{2} > x$, prover có thể đưa $y = 0$ hoặc $y = 1$ và proof vẫn hợp lệ. Vì vậy nhóm thử sửa hint (cộng thêm 1) và xác nhận mạch từ chối (mục~\ref{sec:built}).
+\end{keybox}
+
+\begin{checkbox}
+\begin{enumerate}
+  \item Tính $6 \cdot 5$ trong $\mathbb{F}_{17}$. Vì sao đây là ``tràn trường''?
+  \item Mạch $y = x^{2} + 3$ cần bao nhiêu ràng buộc nhân?
+  \item Viết các phép kiểm tra cho $\lfloor\sqrt{10}\rfloor$ bằng hint-and-verify.
+  \item Vì sao một range check 32 bit đắt hơn trong R1CS so với UltraHonk?
+\end{enumerate}
+\end{checkbox}
+
+% =====================================================================
+\section{Số dấu phẩy cố định và cách đo sai số}\label{sec:fixed}
+\textit{Thời gian: 12 phút.}
+
+\begin{defbox}
+\textbf{Số dấu phẩy cố định (fixed point)} với thang $f$ bit biểu diễn số thực $x$ bằng số nguyên
+\[ X = \operatorname{round}(x \cdot 2^{f}). \]
+Độ phân giải là $2^{-f}$. Dự án dùng $f = 32$ cho các hàm cơ bản (độ phân giải $2^{-32} \approx 2{,}3 \cdot 10^{-10}$), $f = 64$ cho Balancer và $f = 48$ cho Black--Scholes. (Ghi chú một dòng: cách này giống lưu tiền theo xu, $3{,}25 \to 325$, nhưng thang là $2^{f}$ thay vì $100$.)
+\end{defbox}
+
+\begin{exbox}[Ví dụ có số với $f = 8$ (thang $2^{8} = 256$)]
 \begin{itemize}
-  \item \textbf{Groth16} (trên R1CS). Chi phí là số \textbf{ràng buộc R1CS}. Mỗi phép nhân tốn một ràng buộc. Một \textbf{kiểm tra miền giá trị (range check)} (chứng minh một số nằm trong một khoảng) được làm từng bit một, và mỗi bit tốn một ràng buộc.
-  \item \textbf{UltraHonk} (từ ngôn ngữ Noir và bộ chứng minh Barretenberg). Chi phí là số \textbf{cổng (gate)}. Nó có sẵn các kiểm tra miền giá trị rẻ, dựa trên \textbf{bảng tra cứu (lookup table)}. Nó cũng có một chi phí khởi đầu cố định khoảng 2,800 cổng, đó là lý do ngay cả một mạch rất nhỏ cũng có khoảng 3,000 cổng.
+  \item $x_1 = 0{,}75 \to X_1 = 192$; $x_2 = 1{,}5 \to X_2 = 384$.
+  \item Tích số nguyên $X_1 \cdot X_2 = 73728$. Tích này có thang $2^{16}$: $73728 / 2^{16} = 1{,}125 = 0{,}75 \cdot 1{,}5$.
+  \item Để về lại thang $2^{8}$, phải chia cho $2^{8}$ và bỏ phần dư: $\lfloor 73728 / 256 \rfloor = 288$, và $288 / 256 = 1{,}125$. Phép này gọi là \textbf{cắt cụt (truncation)}.
+  \item Trong mạch, cắt cụt là một phép chia số nguyên: prover đưa thương $Q = 288$ và dư $R = 0$; mạch kiểm tra $Q \cdot 256 + R = 73728$ và $0 \le R < 2^{8}$ (\textbf{range check 8 bit}).
+  \item Làm tròn gây sai số: $0{,}1 \to \operatorname{round}(25{,}6) = 26$, tức $26/256 = 0{,}1015625$, sai $0{,}0015625$.
 \end{itemize}
+\end{exbox}
 
-\begin{analogybox}
-Groth16 giống như mua tem từng cái một, và mỗi con tem đều được tính tiền. UltraHonk giống như trả một phí cố định cho văn phòng, sau đó những con tem thêm vào thì rẻ.
-\end{analogybox}
+\why Mỗi phép nhân giữa hai số dấu phẩy cố định cần một lần cắt cụt, và mỗi lần cắt cụt cần một range check. Vì vậy số lần cắt cụt và độ rộng của chúng là một phần lớn của chi phí. Nhóm có một kỹ thuật ``cắt cụt lười'' (lazy rescaling) để gộp các lần cắt (ablation F5).
+
+\subsection{Đo sai số: sai số hỗn hợp và bit sai số}
+\begin{defbox}
+\begin{itemize}
+  \item \textbf{Sai số hỗn hợp (mixed error)}: $e = |\hat y - y| / \max(1, |y|)$. Với $|y| \le 1$ đây là sai số tuyệt đối; với $|y| > 1$ là sai số tương đối.
+  \item \textbf{Bit sai số (error bits)}: $\text{err\_bits} = \log_2\!\big(\max(1,\ e \cdot 2^{f})\big)$. Đây là số bit cuối của kết quả có thể sai. 0 bit nghĩa là sai không quá một đơn vị ở bit cuối. \textbf{Càng nhỏ càng tốt.}
+  \item \textbf{Mục tiêu}: $\varepsilon = 2^{-12}$ và mục tiêu nghiêm ngặt $\varepsilon = 2^{-20}$ (khoảng một phần triệu).
+\end{itemize}
+\end{defbox}
+
+\begin{exbox}[Ví dụ có số với $f = 32$]
+\begin{itemize}
+  \item Sai số đúng bằng mục tiêu $e = 2^{-20}$: $\log_2(2^{-20} \cdot 2^{32}) = \log_2 2^{12} = \mathbf{12}$ bit. Vậy ``đạt mục tiêu $2^{-20}$'' nghĩa là \textbf{tối đa 12 bit sai số}.
+  \item Bảng tra sigmoid 256 ô có $e = 1{,}6 \cdot 10^{-2}$: $\log_2(1{,}6 \cdot 10^{-2} \cdot 2^{32}) \approx 26{,}0$ bit, vượt xa 12 bit.
+\end{itemize}
+\end{exbox}
+
+\begin{checkbox}
+\begin{enumerate}
+  \item Với $f = 8$, $x = 0{,}5$ được lưu thành số nguyên nào?
+  \item Vì sao sau khi nhân hai số dấu phẩy cố định phải cắt cụt, và cắt cụt tốn gì trong mạch?
+  \item Sai số $2^{-24}$ ở $f = 32$ tương ứng bao nhiêu bit sai số?
+\end{enumerate}
+\end{checkbox}
+
+% =====================================================================
+\section{Các phương pháp xấp xỉ hàm phi đa thức}\label{sec:methods}
+\textit{Thời gian: 20 phút.}
+
+Bốn hàm được nghiên cứu: $e^{x}$ trên $[-16, 16)$, $\ln x$ trên $[2^{-8}, 2^{16})$, $\sqrt{x}$ trên $[0, 2^{16})$, và sigmoid $\sigma(x) = 1/(1 + e^{-x})$ trên $[-16, 16)$. Mỗi phương pháp dưới đây đánh đổi \textbf{độ chính xác} lấy \textbf{chi phí} (số ràng buộc hoặc số cổng).
+
+\subsection{Bảng tra (lookup table, LUT)}
+\begin{defbox}
+Chia miền thành $2^{s}$ ô bằng nhau và lưu sẵn giá trị $f$ tại tâm mỗi ô. Mạch lấy $s$ bit cao của đầu vào làm chỉ số và đọc giá trị. Không có nội suy, nên sai số $\approx$ \textbf{độ dốc lớn nhất $\times$ nửa bước}.
+\end{defbox}
+\begin{exbox}
+Sigmoid trên $[-16, 16)$ với $s = 8$: $2^{8} = 256$ ô, bước $32/256 = 0{,}125$. Độ dốc lớn nhất của sigmoid là $0{,}25$ (tại $x = 0$). Sai số $\approx 0{,}25 \cdot 0{,}0625 = 0{,}0156 \approx 1{,}6 \cdot 10^{-2}$, khớp với số đo của dự án ($1{,}6 \cdot 10^{-2}$, tức khoảng 26 bit sai số).
+\end{exbox}
+\why Muốn giảm sai số 2 lần phải tăng gấp đôi số ô. Bảng $s = 8$ không đạt cả hai mục tiêu (26 đến 35,5 bit sai số). Bảng $s = 12$ (4096 ô) làm Circom 2.2.3 tràn ngăn xếp ở thiết lập mặc định.
+
+\subsection{Đa thức từng khúc (piecewise polynomial, PWP)}
+\begin{defbox}
+Chia miền thành $2^{s}$ khúc. Trên mỗi khúc dùng một đa thức bậc $d$, tính bằng \textbf{Horner}:
+\[ p(u) = c_0 + u\big(c_1 + u(c_2 + \dots + u\,c_d)\big), \]
+với $u$ là vị trí của đầu vào trong khúc. Cặp $(s, d)$ quyết định sai số và chi phí: nhiều khúc hoặc bậc cao đều giảm sai số. \textbf{Đa thức toàn cục (global polynomial)} là trường hợp $s = 0$ (một khúc).
+\end{defbox}
+\begin{exbox}
+Miền $[0, 1)$, $s = 2$ (4 khúc rộng $0{,}25$), đầu vào $x = 0{,}6$. Biểu diễn nhị phân $0{,}6 = 0{,}10011\ldots_2$; hai bit đầu là \texttt{10} $=$ khúc số 2, tức $[0{,}5;\ 0{,}75)$. Biến cục bộ $u = 0{,}6 - 0{,}5 = 0{,}1$. Mạch chọn bộ hệ số $(c_0, \dots, c_d)$ của khúc 2 và tính $p(0{,}1)$ bằng $d$ phép nhân.
+\end{exbox}
+\why Hàm mũ với $s = 6$, $d = 4$ đạt mục tiêu nghiêm ngặt (11,4 bit sai số) với 421 ràng buộc R1CS và 3753 cổng UltraHonk. Đa thức toàn cục $d = 8$ không đạt (29 đến 48 bit). Cặp $(s, d)$ tốt nhất phụ thuộc vào hệ chứng minh (Phát hiện C).
+
+\subsection{Thu hẹp miền (range reduction, RR)}
+\begin{defbox}
+Dùng một đồng nhất thức để đưa đầu vào lớn về một khoảng nhỏ, rồi chỉ xấp xỉ trên khoảng nhỏ đó.
+\begin{itemize}
+  \item Hàm mũ: $e^{x} = 2^{k} \cdot e^{r}$ với $k = \operatorname{round}(x / \ln 2)$ và $r = x - k \ln 2 \in [-\tfrac12, \tfrac12)$. Thừa số $2^{k}$ tính chính xác từ các bit của $k$.
+  \item Logarit: viết $x = m \cdot 2^{e}$ với $m \in [1, 2)$, khi đó $\ln x = e \ln 2 + \ln m$. Chỉ cần xấp xỉ $\ln m$ trên $[1, 2)$.
+\end{itemize}
+\end{defbox}
+\begin{exbox}
+\textbf{$e^{3}$.} $3 / \ln 2 = 4{,}328$, nên $k = 4$. $r = 3 - 4 \cdot 0{,}693147 = 0{,}2274$. $e^{0{,}2274} \approx 1{,}25535$. Vậy $e^{3} = 2^{4} \cdot e^{0{,}2274} \approx 16 \cdot 1{,}25535 = 20{,}0855$ (giá trị đúng: $e^{3} = 20{,}0855$).
+
+\textbf{$\ln 10$.} $10 = 1{,}25 \cdot 2^{3}$. $\ln 10 = 3 \cdot 0{,}693147 + \ln 1{,}25 = 2{,}07944 + 0{,}22314 = 2{,}30259$ (đúng).
+\end{exbox}
+\why Với $\ln$ trên $[2^{-8}, 2^{16})$, PWP trực tiếp không khả thi (sai số hỗn hợp tốt nhất 0,84), nên RR là bắt buộc. Nhưng RR không miễn phí: với $e^{x}$ trên $[-16, 16)$, PWP trực tiếp rẻ hơn RR+PWP (421 so với 481 ràng buộc; 3753 so với 5491 cổng). Mạch ``lai'' (hybrid) của nhóm là RR + PWP cho phần dư.
+
+\subsection{Gợi ý rồi kiểm tra cho căn bậc hai}
+\begin{exbox}[Ví dụ có số: $\sqrt{2}$ ở $f = 8$]
+$x = 2 \to X = 512$. Kết quả ở thang $2^{8}$ là $Y = \lfloor\sqrt{X \cdot 2^{8}}\rfloor = \lfloor\sqrt{131072}\rfloor$. Prover đưa $Y = 362$. Mạch kiểm tra $362^{2} = 131044 \le 131072$ và $363^{2} = 131769 > 131072$. Kết quả $362/256 = 1{,}4140625$, đúng là $\sqrt{2}$ làm tròn xuống ở thang $2^{8}$.
+\end{exbox}
+\why Căn bậc hai theo cách này chính xác tuyệt đối (làm tròn xuống) và rẻ nhất: 221 ràng buộc R1CS. Đa thức hoặc bảng tra cho $\sqrt{x}$ không đạt mục tiêu nào, vì $\sqrt{x}$ có độ dốc vô hạn tại 0.
+
+\subsection{Xấp xỉ Padé}
+\begin{defbox}
+\textbf{Xấp xỉ Padé} bậc $(m, m)$ viết $f(x) \approx P(x) / Q(x)$, với $P$, $Q$ là hai đa thức bậc $m$. Với cùng số hệ số, một phân thức thường bám hàm tốt hơn một đa thức. Trong mạch, phép chia $P/Q$ được làm bằng \textbf{hint-and-verify}: prover đưa thương, mạch kiểm tra $\text{thương} \cdot Q + \text{dư} = P$ và range check số dư.
+\end{defbox}
+\begin{exbox}
+Padé $(1,1)$ của $e^{x}$: $e^{x} \approx \dfrac{1 + x/2}{1 - x/2}$. Tại $x = 0{,}2$: $\dfrac{1{,}1}{0{,}9} = 1{,}22222$, còn $e^{0{,}2} = 1{,}22140$. Sai số $8{,}2 \cdot 10^{-4}$ chỉ với hai hệ số bậc 1.
+\end{exbox}
+
+\subsection{Cầu phương Gauss--Legendre (GL)}
+\begin{defbox}
+\textbf{Cầu phương Gauss--Legendre} với $n$ nút xấp xỉ một tích phân:
+\[ \int_{-1}^{1} g(t)\,dt \approx \sum_{i=1}^{n} w_i\, g(t_i), \]
+với các nút $t_i$ và trọng số $w_i$ cố định. Công thức đúng tuyệt đối cho mọi đa thức bậc $\le 2n - 1$.
+
+\textbf{Cách bài báo dùng GL để kiểm tra $y \approx e^{x}$.} Vì $\ln y = \int_{1}^{y} dt/t$:
+\begin{enumerate}
+  \item Prover đưa $\hat y$ (hint).
+  \item Mạch tính $L(\hat y)$, là tích phân $\int_1^{\hat y} dt/t$ xấp xỉ bằng $n$ nút. Mỗi giá trị $1/t_i$ là một phép chia, làm bằng hint-and-verify.
+  \item Mạch kiểm tra $|L(\hat y) - x| \le \tau$, với ngưỡng $\tau$ cố định.
+\end{enumerate}
+Trong dự án, $x$ là phần dư $r$ sau thu hẹp miền, và $\tau = 2^{-28} \approx 3{,}7 \cdot 10^{-9}$.
+\end{defbox}
+\begin{exbox}[Ví dụ có số: $\ln 1{,}5$ bằng GL]
+Đổi biến $[1;\ 1{,}5] \to [-1, 1]$ cho $\ln 1{,}5 = \int_1^{1{,}5} dt/t$.
+\begin{itemize}
+  \item $n = 2$: nút $\pm 1/\sqrt3 = \pm 0{,}57735$, trọng số $1$. Hai điểm tương ứng $t_1 = 1{,}10566$, $t_2 = 1{,}39434$. $L = \tfrac{0{,}5}{2}(1/t_1 + 1/t_2) = 0{,}25 \cdot (0{,}90444 + 0{,}71719) = 0{,}405405$. Giá trị đúng $\ln 1{,}5 = 0{,}405465$; sai số $6 \cdot 10^{-5}$.
+  \item $n = 4$: sai số còn $6{,}5 \cdot 10^{-9}$.
+\end{itemize}
+Thêm nút làm sai số cầu phương giảm rất nhanh.
+\end{exbox}
+
+\subsection{Sai số trung thực và sai số bảo đảm}\label{sec:honest}
+\begin{defbox}
+\begin{itemize}
+  \item \textbf{Sai số trung thực (honest error)}: sai số khi prover làm đúng (đưa $\hat y$ là $e^{r}$ làm tròn đúng).
+  \item \textbf{Sai số bảo đảm (guaranteed error)}: sai số \emph{xấu nhất} mà mạch vẫn chấp nhận. Đây là con số verifier dựa vào được, vì soundness chỉ bảo đảm những gì mạch kiểm tra.
+\end{itemize}
+\end{defbox}
+\begin{exbox}[Ví dụ có số: vì sao GL có sai số bảo đảm khác 0]
+Mạch chấp nhận mọi $\hat y$ có $|L(\hat y) - r| \le \tau$. Nhưng $L$ chỉ là xấp xỉ của $\ln$, lệch tối đa $q$ (sai số cầu phương). Vậy mạch chỉ bảo đảm $|\ln \hat y - r| \le \tau + q$, tức sai số tương đối của $\hat y$ khoảng $\tau + q$.
+\begin{itemize}
+  \item Với $n = 4$ và $|r| \le \ln2/2$: $q = 1{,}6 \cdot 10^{-9}$. $\tau + q = 5{,}3 \cdot 10^{-9}$, nên $\log_2(5{,}3 \cdot 10^{-9} \cdot 2^{32}) \approx \mathbf{4{,}5}$ bit.
+  \item Trên toàn cửa sổ $|r| = 1/2$: $q = 4{,}2 \cdot 10^{-8}$, nên $\log_2\big((3{,}7 \cdot 10^{-9} + 4{,}2 \cdot 10^{-8}) \cdot 2^{32}\big) \approx \mathbf{7{,}6}$ bit.
+\end{itemize}
+Prover trung thực có \textbf{0 bit} sai số, nhưng sai số bảo đảm là \textbf{4,5 đến 7,6 bit}, vẫn trong mục tiêu 12 bit.
+\end{exbox}
+\why Bài báo nói GL có sai số ``khoảng 4 bit''. Con số đúng để báo cáo là sai số bảo đảm, và nó phụ thuộc vào số nút $n$ và thang $f$ (mục~\ref{sec:repro}). Ngược lại, căn bậc hai hint-and-verify và Padé với phép chia làm tròn xuống là \textbf{tất định}: witness hợp lệ là duy nhất, nên sai số bảo đảm bằng sai số trung thực.
+
+\begin{checkbox}
+\begin{enumerate}
+  \item Ước lượng sai số bảng tra sigmoid 256 ô từ độ dốc và bước.
+  \item Tính $k$ và $r$ khi thu hẹp miền cho $e^{2}$.
+  \item Trong mạch, phép chia của Padé được làm thế nào?
+  \item Vì sao sai số bảo đảm của GL lớn hơn 0 dù prover trung thực có sai số 0?
+\end{enumerate}
+\end{checkbox}
+
+% =====================================================================
+\section{Hai hệ chứng minh: Groth16 và UltraHonk}\label{sec:backends}
+\textit{Thời gian: 8 phút.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.3cm}p{5.6cm}p{5.6cm}@{}}
+\toprule
+& \textbf{Groth16} & \textbf{UltraHonk} \\
+\midrule
+Công cụ & Circom (ngôn ngữ) + snarkjs & Noir (ngôn ngữ) + Barretenberg (\texttt{bb}) \\
+Dạng ràng buộc & R1CS: $a \cdot b = c$ & PLONK-ish: cổng + lookup \\
+Đơn vị chi phí & số ràng buộc R1CS & số cổng \\
+Range check $n$ bit & khoảng $n$ ràng buộc (tách bit) & lookup, rẻ; khoảng 2800 cổng cố định \\
+Kích thước proof & 3 phần tử nhóm (khoảng 805 byte ở dạng JSON) & 14656 byte (khoảng 14,6 KB) \\
+Thời gian kiểm tra & 0,30--0,37 s (snarkjs CLI, kể cả khởi động) & 8--15 ms \\
+Thiết lập & cần \textbf{trusted setup} riêng cho từng mạch & không cần trusted setup riêng cho từng mạch \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{defbox}[Định nghĩa: trusted setup]
+\textbf{Thiết lập tin cậy (trusted setup)} là một nghi thức tạo tham số công khai cho Groth16 từ một giá trị ngẫu nhiên bí mật. Nếu giá trị bí mật này bị lộ, người biết nó có thể tạo proof giả. Khóa của nhóm lấy từ một tệp Powers-of-Tau cục bộ có một người đóng góp: chỉ dùng để đo hiệu năng, không được dùng khi triển khai.
+\end{defbox}
+
+\subsection{Vì sao cùng một phương pháp có chi phí khác nhau trên hai hệ}
+\begin{itemize}
+  \item \textbf{Range check.} Trong R1CS mỗi bit tốn 1 ràng buộc; trong UltraHonk range check dùng lookup. Phương pháp nhiều phép chia (Padé, GL) có nhiều số dư cần range check, nên đắt trên Groth16, rẻ trên UltraHonk.
+  \item \textbf{Bảng hệ số của PWP.} Trong R1CS, chọn khúc bằng một \textbf{bộ chọn one-hot} (vector $2^{s}$ phần tử, đúng một phần tử bằng 1), tốn khoảng $2^{s}$ ràng buộc và \emph{dùng chung} cho cả $d+1$ cột hệ số (mỗi hệ số là tổ hợp tuyến tính, miễn phí). Trong Noir/UltraHonk, mỗi cột hệ số là một mảng ROM, mỗi lần đọc và kích thước bảng đều tốn cổng, còn một phép nhân chỉ tốn 1 cổng.
+  \item \textbf{Hệ quả.} R1CS ưu tiên \emph{nhiều khúc, bậc thấp}; UltraHonk ưu tiên \emph{ít khúc, bậc cao}.
+  \item \textbf{Kích thước lũy thừa 2.} Prover UltraHonk làm việc trên kích thước là lũy thừa 2 kế tiếp, nên bớt cổng chỉ làm giảm thời gian khi vượt qua ranh giới $2^{k}$.
+\end{itemize}
 
 \begin{keybox}
 Cùng một phép xấp xỉ có thể rẻ trên hệ này nhưng đắt trên hệ kia. Đây là chủ đề chính của dự án.
 \end{keybox}
 
-\begin{checkbox}
-\begin{enumerate}
-  \item Nêu tên bốn kỹ thuật, theo thứ tự.
-  \item Vì sao thu hẹp miền giúp ích cho hàm mũ?
-  \item Vì sao căn bậc hai theo kiểu gợi ý rồi kiểm tra lại rẻ, và vì sao nó chính xác?
-  \item Hệ chứng minh nào tính phí theo từng bit của một kiểm tra miền giá trị?
-\end{enumerate}
-Đáp án ở cuối hướng dẫn này.
-\end{checkbox}
+% =====================================================================
+\section{Bài báo nhóm tái lập}\label{sec:paper}
+\textit{Thời gian: 6 phút.}
 
-\section{Bài báo chúng tôi tái lập}\label{sec:paper}
-\textit{Thời gian: 8 phút.}
+\textbf{Bài báo.} Sriram Sridhar, Shravan Srinivasan, Dimitrios Papadopoulos, Charalampos Papamanthou, \emph{Efficiently Provable Approximations for Non-Polynomial Functions}, USENIX Security Symposium lần thứ 35 (USENIX Security 2026), Baltimore, tháng 8/2026.
 
-\subsection{Ai viết, và đăng ở đâu}
-Sriram Sridhar, Shravan Srinivasan, Dimitrios Papadopoulos và Charalampos Papamanthou đã viết \emph{Efficiently Provable Approximations for Non-Polynomial Functions}. Bài báo được công bố tại Hội nghị chuyên đề bảo mật USENIX lần thứ 35 (USENIX Security 2026), ở Baltimore, vào tháng 8 năm 2026.
+\textbf{CORE A*.} CORE là bảng xếp hạng độc lập các hội nghị khoa học máy tính; A* là hạng cao nhất. USENIX Security là hội nghị A* về bảo mật.
 
-\textbf{Xếp hạng CORE.} CORE là một bảng xếp hạng độc lập các hội nghị khoa học máy tính, và hạng \textbf{A*} là cao nhất. Các hội nghị A* là những hội nghị hàng đầu trong lĩnh vực của chúng, nên bài báo này là một điểm tựa vững chắc cho dự án.
-
-\subsection{Ý tưởng của họ, bằng lời đơn giản}
-\textbf{Gauss--Legendre: kiểm tra đáp số bằng cách đo diện tích dưới một đường cong.} Người chứng minh đưa đáp số $y$ như một gợi ý. Sau đó mạch kiểm tra rằng diện tích dưới đường cong $1/t$ từ $1$ đến $y$ bằng đầu vào $x$. Diện tích đó chính xác bằng $\ln y$, nên mạch kiểm tra được logarit mà không cần tính một chuỗi dài. Diện tích được đo bằng vài điểm mẫu có trọng số, và mỗi mẫu chỉ cần một phép kiểm tra chia nhỏ.
-
-\begin{analogybox}
-Bạn muốn biết cần bao nhiêu sơn để phủ một bức tường cong. Thay vì tính cả đường cong, bạn đo chiều cao tại vài vị trí được chọn kỹ rồi cộng các dải lại. Vài dải cho ước lượng tốt, và kiểm tra tổng thì rẻ hơn nhiều so với suy ra nó.
-\end{analogybox}
-
-\textbf{Xấp xỉ Padé: một phân số của hai đa thức ngắn thay vì một đa thức dài.} Một đa thức dài đơn lẻ cần nhiều phép nhân để khớp một đường cong. Tỉ số của hai đa thức ngắn có thể khớp cùng đường cong với ít bước hơn, nên mạch nông hơn.
-
-\subsection{Họ khẳng định điều gì}
+\textbf{Phương pháp của bài báo, theo khái niệm.}
 \begin{itemize}
-  \item \textbf{Độ chính xác.} Phương pháp GL có sai số khoảng 4 đến 5 bit cho nhiều hàm, gồm $\sigma(x)$, $\tan$, $\cos$, $\tanh$ và $e^{-x}$.
-  \item \textbf{Độ sâu.} Độ sâu nhân của nó luôn bằng 4 hoặc nhỏ hơn, dù xấp xỉ chính xác đến đâu. Sai số thấp hơn không đòi hỏi mạch sâu hơn.
-  \item \textbf{Tốc độ trên miền nhỏ.} Ở 16 và 32 bit, bài báo cho biết GL nhanh hơn bảng tra cứu tới 19 lần và nhanh hơn xấp xỉ tuyến tính từng khúc tới 11.7 lần.
-  \item \textbf{Miền lớn và DeFi.} Ở 64 bit trở lên, bài báo cho biết sai số tuyệt đối thấp hơn các phương pháp so sánh từ 2 đến 256 lần. Với định giá DeFi (công thức Bancor), bài báo cho biết sai số thấp hơn từ 4 đến 64 lần.
+  \item \textbf{Gauss--Legendre}: prover đưa đáp án $\hat y$; mạch tính tích phân $\int_1^{\hat y} dt/t$ bằng vài nút cầu phương và kiểm tra nó bằng đầu vào trong ngưỡng $\tau$ (mục~\ref{sec:methods}). Số phép nhân nối tiếp nhỏ và cố định.
+  \item \textbf{Padé}: tỉ số hai đa thức bậc thấp, phép chia làm bằng hint-and-verify.
 \end{itemize}
 
-Bài báo cũng nói rằng Padé kém chính xác hơn GL một chút, nhưng nhanh hơn. Chúng tôi sẽ kiểm tra cả hai khẳng định.
+\textbf{Các khẳng định của bài báo.}
+\begin{itemize}
+  \item \textbf{Độ chính xác}: GL có sai số khoảng 4 đến 5 bit cho nhiều hàm ($\sigma(x)$, $\tan$, $\cos$, $\tanh$, $e^{-x}$).
+  \item \textbf{Độ sâu}: độ sâu nhân luôn $\le 4$, không phụ thuộc độ chính xác.
+  \item \textbf{Tốc độ ở 16 và 32 bit}: GL nhanh hơn bảng tra tới 19 lần và nhanh hơn xấp xỉ tuyến tính từng khúc tới 11,7 lần.
+  \item \textbf{64 bit trở lên và DeFi}: sai số tuyệt đối thấp hơn 2 đến 256 lần so với baseline; với định giá Bancor thấp hơn 4 đến 64 lần.
+  \item Padé kém chính xác hơn GL một chút nhưng nhanh hơn.
+\end{itemize}
+\textbf{Giới hạn nhóm nhận ra:} bài báo chỉ thử trên một hệ chứng minh (Noir/UltraHonk), và không xét tràn trường, triệt tiêu, hướng làm tròn của DeFi.
 
-\begin{checkbox}
+% =====================================================================
+\section{Tái lập: nhóm đã làm gì và thấy gì}\label{sec:repro}
+\textit{Thời gian: 10 phút.}
+
+\begin{defbox}
+\textbf{Tái lập (reproduction)} là chạy lại thí nghiệm của bài báo, bằng mã nguồn của tác giả (\textbf{artifact}) và/hoặc bằng bản tự cài đặt, rồi so sánh số đo với số công bố. Vì phần cứng khác nhau, chỉ nên so sánh \emph{tỉ lệ} và \emph{thứ tự}, không so sánh thời gian tuyệt đối.
+\end{defbox}
+
 \begin{enumerate}
-  \item CORE A* có nghĩa là gì, trong một câu?
-  \item Hãy giải thích ý tưởng Gauss--Legendre bằng ví dụ sơn tường.
-  \item Nêu hai trong bốn khẳng định của bài báo.
-\end{enumerate}
-\end{checkbox}
-
-\section{Tái lập nghĩa là gì, và chúng tôi đã thấy gì}\label{sec:repro}
-\textit{Thời gian: 12 phút.}
-
-\textbf{Tái lập (reproduce)} nghĩa là chạy cùng một phương pháp và xem bạn có nhận được cùng kết quả hay không. Chúng tôi làm việc này theo hai lộ trình.
-
-\begin{enumerate}
-  \item \textbf{Lộ trình A: chạy mã nguồn của chính tác giả.} Bộ mã (artifact) nằm trên Zenodo. Chúng tôi chạy các mạch Noir của nó bằng \texttt{nargo 1.0.0} và bộ chứng minh \texttt{bb 6.0.0} trên một máy tính xách tay. Các phiên bản được ghim của nó (\texttt{nargo 1.0.0-beta.21} với \texttt{bb 5.0.0}) không chạy được. Cả 40 lần chạy đều dừng với lỗi trong \texttt{bb}, nên chúng tôi dùng các phiên bản mới hơn.
-  \item \textbf{Lộ trình B: tự xây dựng lại các phương pháp.} Chúng tôi cài đặt các phép xấp xỉ trong công cụ của riêng mình, và đo sai số cùng chi phí bằng UltraHonk (thí nghiệm E6).
+  \item \textbf{Lộ trình A: artifact của tác giả} (Zenodo). Nhóm chạy các mạch Noir với \texttt{nargo 1.0.0} và \texttt{bb 6.0.0} trên máy Intel i7-1360P: $\sigma$ và $e^{-x}$, 16/32 bit, 100 lần gọi, 5 lần lặp. Các phiên bản được ghim trong artifact (\texttt{nargo 1.0.0-beta.21} + \texttt{bb 5.0.0}) không chạy được: \texttt{bb prove} báo lỗi ở cả 40/40 lần chạy. Cả 80 proof được đo thời gian đều kiểm tra hợp lệ.
+  \item \textbf{Lộ trình B: tự cài đặt lại} (thí nghiệm E6): $x \in [-1, 1)$, $f \in \{16, 32\}$, UltraHonk, cả 80 dòng kết quả qua kiểm tra chính xác.
 \end{enumerate}
 
-\subsection{Kết quả bằng lời đơn giản}
 \begin{center}
 \small
-\begin{tabular}{@{}p{4.1cm}p{7.6cm}p{2.5cm}@{}}
+\begin{tabular}{@{}p{3.8cm}p{8.2cm}p{2.4cm}@{}}
 \toprule
-Bài báo nói gì & Chúng tôi thấy gì & Kết luận \\
+Bài báo nói & Nhóm đo được & Kết luận \\
 \midrule
-Thời gian chứng minh (Bảng 2) & Nhanh hơn số liệu của bài báo từ 6 đến 32 phần trăm trên máy tính của chúng tôi (chủ yếu từ 6 đến 18 phần trăm). Ví dụ: $\sigma$ với Padé ở 32 bit mất 0.97 ms so với 1.03 ms của bài báo. & Đã tái lập \\
-Thứ tự các phương pháp ở 16 bit & Cùng thứ tự với bài báo. & Đã tái lập \\
-Bảng tra 32 bit chậm hơn (1.46--1.48 ms) & Các lần chạy của chúng tôi cho 1.00 đến 1.07 ms. & Chưa tái lập \\
-Sai số GL khoảng 4 bit & Sai số được bảo đảm là 3.5 bit với 8 nút ở 32 bit, nhưng là 19.3 bit với 4 nút ở 32 bit. Nó chỉ đúng khi số nút tăng theo độ chính xác. & Một phần \\
-Sai số Padé (4 bit ở 32 bit) & Padé của chúng tôi với $m=4$ cho 8.9 bit với $e^{-x}$ và 5.1 bit với $\sigma$ (số bit lớn hơn nghĩa là kém chính xác hơn). Bộ mã dùng bậc 5, mà chúng tôi chưa thử. & Một phần \\
-Sai số Taylor (4 đến 6 bit) & Sai số Taylor trung thực của chúng tôi là 0.02 đến 0.11 bit. Các thước đo khác nhau, nên các con số không so sánh được. & Không so sánh được \\
-Bit sai số nói chung & Bộ mã không có script cho thước đo sai số. Các tác giả tính những con số đó bằng tay. & Không kiểm chứng được \\
+Thời gian chứng minh (Bảng 2) & Nhanh hơn số của bài báo 6--32\% (14 trên 16 ô: 6--18\%). Ví dụ $\sigma$ Padé 32 bit: 0,97 ms so với 1,03 ms; 16 bit: 0,82 so với 0,98 ms. & Đã tái lập \\
+Thứ tự phương pháp ở 16 bit & Giống bài báo. & Đã tái lập \\
+Bảng tra 32 bit chậm hơn (1,46--1,48 ms) & Nhóm đo 1,00--1,07 ms. & Chưa tái lập \\
+Sai số GL khoảng 4 bit & Sai số trung thực 0 bit. Sai số bảo đảm $e^{-x}$: 3,7 bit ($n = 4$, 16 bit), 3,5 bit ($n = 8$, 32 bit), nhưng 19,3 bit nếu giữ $n = 4$ ở 32 bit. Đúng khi số nút tăng theo độ chính xác. & Tái lập có điều kiện \\
+Sai số Padé (4 bit ở 32 bit) & Padé $m = 4$: 8,9 bit ($e^{-x}$), 5,1 bit ($\sigma$). Artifact dùng bậc 5 ở 32 bit, nhóm chỉ thử $m \le 4$. & Một phần \\
+Sai số Taylor (4--6 bit) & Taylor tất định của nhóm: 0,02--0,11 bit. Thước đo của bài báo gồm cả độ ``chùng'' của phép kiểm tra nhân không tất định. & Không so sánh được \\
+Bit sai số nói chung & Artifact không có script tính thước đo sai số; tác giả tính tay theo phụ lục. & Không kiểm chứng được \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \begin{keybox}
-Tóm lại: các khẳng định về \textbf{tốc độ} được tái lập. Các khẳng định về \textbf{độ chính xác} chỉ đúng một phần, và bảo đảm của GL phụ thuộc vào tham số.
+Khẳng định về \textbf{tốc độ} được tái lập bằng artifact. Khẳng định về \textbf{độ chính xác} chỉ tái lập được một phần: bảo đảm của GL đúng với lịch số nút của bài báo ($n = 4$ ở 16 bit, $n = 8$ ở 32 bit), và phụ thuộc vào $n$ và $f$.
 \end{keybox}
 
-\subsection{Sai số trung thực và sai số được bảo đảm}
-Đây là ý quan trọng nhất trong phần tái lập, vì vậy hãy dành thời gian để hiểu nó.
-
-\begin{analogybox}
-Một giáo viên chỉ chấm bài kiểm tra ``sai lệch trong phạm vi 1 điểm''. Một học sinh trung thực viết đúng đáp số thì không bị trừ điểm, nên sai số thực của em là 0. Một học sinh gian lận có thể viết đáp số lệch tối đa 1 điểm, và giáo viên vẫn chấp nhận. Vì vậy, sự bảo đảm của giáo viên là 1 điểm, chứ không phải điểm của học sinh trung thực.
-\end{analogybox}
-
-Với mạch GL, \textbf{sai số trung thực} là những gì một người chứng minh trung thực nhận được: 0 bit sai số. \textbf{Sai số được bảo đảm} là sai số lớn nhất mà mạch vẫn chấp nhận. Đây là con số quan trọng đối với an ninh, và nó là điều mà 4 bit trong bài báo mô tả.
-
-\say{Người chứng minh trung thực nhận được sai số bằng 0. Sự bảo đảm là điều người kiểm tra có thể dựa vào, và nó phụ thuộc vào số nút chúng ta dùng và số bit chúng ta giữ lại.}{An honest prover gets zero error. The guarantee is what the verifier can rely on, and it depends on how many nodes we use and how many bits we keep.}
+\say{Người chứng minh trung thực có sai số bằng 0. Sai số bảo đảm là điều verifier dựa vào được, và nó phụ thuộc vào số nút cầu phương và số bit phân số.}{An honest prover gets zero error. The guarantee is what the verifier can rely on, and it depends on the number of quadrature nodes and the number of fractional bits.}
 
 \begin{checkbox}
 \begin{enumerate}
-  \item Hai lộ trình chúng tôi dùng để tái lập bài báo là gì?
-  \item Khẳng định nào không tái lập được, và ví dụ là gì?
-  \item Trong ví dụ bài kiểm tra, sai số trung thực là gì, và sai số được bảo đảm là gì?
+  \item Hai lộ trình tái lập là gì?
+  \item Khẳng định nào không tái lập được, với số nào?
+  \item Vì sao GL với $n = 4$ ở 32 bit cho 19,3 bit sai số bảo đảm?
 \end{enumerate}
 \end{checkbox}
 
-\section{Những gì chúng tôi đã xây dựng}\label{sec:built}
-\textit{Thời gian: 5 phút.}
+% =====================================================================
+\section{Những gì nhóm đã xây dựng}\label{sec:built}
+\textit{Thời gian: 4 phút.}
 
-Chúng tôi viết mỗi phương pháp xấp xỉ \textbf{một lần}, dưới dạng một mô tả theo một định dạng chung (gọi là \textbf{biểu diễn trung gian, intermediate representation, IR}). Ba công cụ đọc mô tả đó.
+Mỗi phương pháp được viết \textbf{một lần} dưới dạng \textbf{biểu diễn trung gian (intermediate representation, IR)}: danh sách các phép toán số nguyên (nhân, cắt cụt, hint, range check). Ba công cụ đọc IR:
 \begin{enumerate}
-  \item \textbf{Bộ thông dịch khớp từng bit (bit-exact interpreter)}. Nó tính đầu ra tham chiếu và sai số, bằng đúng các bước số nguyên như mạch.
-  \item \textbf{Bộ phát mã Circom}, ghi ra một mạch Groth16.
-  \item \textbf{Bộ phát mã Noir}, ghi ra một mạch UltraHonk.
+  \item \textbf{Bộ thông dịch khớp từng bit (bit-exact interpreter)} trong Python: tính đầu ra bằng đúng các phép số nguyên như mạch, và đo sai số so với tham chiếu độ chính xác cao (mpmath, 60 chữ số).
+  \item \textbf{Bộ sinh mã Circom} cho Groth16.
+  \item \textbf{Bộ sinh mã Noir} cho UltraHonk.
 \end{enumerate}
+Một \textbf{bộ tối ưu} chọn cấu hình rẻ nhất (ví dụ $(s, d)$) đạt mục tiêu sai số, riêng cho từng hệ.
 
-\subsection{Kiểm tra chéo}
-Chúng tôi kiểm tra rằng cả ba công cụ đều cho kết quả giống nhau. Tổng cộng chúng tôi xây dựng 34 mạch kiểm thử: 15 mạch phương pháp và 19 mạch nhỏ cho từng phép toán. Với cả 34 mạch, bộ thông dịch, nhân chứng Circom và việc thực thi Noir đều cho đầu ra \textbf{giống hệt nhau} (34/34). Mọi chứng minh Groth16 và UltraHonk đều được xác minh.
+\textbf{Kiểm tra chéo.} 34 mạch kiểm thử (15 mạch phương pháp, 19 mạch cho từng phép toán): bộ thông dịch, witness Circom và Noir cho đầu ra \textbf{giống hệt nhau} (34/34). Mọi proof Groth16 và UltraHonk đều kiểm tra hợp lệ.
 
-\subsection{Kiểm thử gian lận}
-Chúng tôi cũng thử gian lận. Chúng tôi đổi gợi ý đầu tiên của ba mạch thêm $+1$. Trong mỗi trường hợp, mạch đã từ chối nhân chứng gian lận. Vì vậy các kiểm tra gợi ý là thật.
+\textbf{Kiểm thử gian lận.} Cộng thêm 1 vào hint đầu tiên của ba mạch (exp RR+PWP, sqrt hint, ln RR+PWP): cả ba mạch đều từ chối witness gian lận. Điều này xác nhận các hint thực sự bị ràng buộc (mục~\ref{sec:circuit}).
 
-\subsection{Vì sao điều này quan trọng: gợi ý thiếu ràng buộc}
-\begin{keybox}
-Một gợi ý không được kiểm tra đầy đủ là một lỗ hổng bảo mật. Nếu mạch không kiểm tra một gợi ý, một người chứng minh gian lận có thể chọn bất kỳ giá trị nào cho nó, và chứng minh vẫn được xác minh. Nhiều lỗi trong các hệ thống zero-knowledge thực tế thuộc loại này. Đây là lý do chúng tôi kiểm tra chéo mọi mạch và kiểm thử việc gian lận.
-\end{keybox}
-
+% =====================================================================
 \section{Năm phát hiện}\label{sec:findings}
-\textit{Thời gian: 15 phút.}
+\textit{Thời gian: 12 phút.} Mỗi phát hiện có: khẳng định, cơ chế (vì sao), các con số, và một câu để nói.
 
-Mỗi phát hiện có bốn phần: một câu đơn giản, một ví dụ so sánh, các con số cần nhớ, và một câu bạn có thể nói. Hãy dùng đúng các con số như đã viết.
+\subsection{Phát hiện A: bảng tra và đa thức toàn cục không đạt mục tiêu}
+\textbf{Khẳng định.} Bảng tra 256 ô và đa thức toàn cục không đạt mục tiêu; PWP, RR+PWP hoặc hint-and-verify thì đạt.
 
-\subsection{Phát hiện A: bảng đơn giản và đa thức toàn cục chưa đủ chính xác}
-\textbf{Câu đơn giản.} Một bảng tra 256 mục và một đa thức duy nhất cho toàn miền đều không đạt mục tiêu độ chính xác. Chia miền thành các đoạn, hoặc dùng một gợi ý, thì đạt được mục tiêu.
+\textbf{Cơ chế.} Sai số bảng tra $\approx$ độ dốc $\times$ nửa bước, nên giảm sai số cần tăng số ô theo cấp số nhân. Một đa thức bậc 8 duy nhất không bám được hàm biến thiên mạnh trên miền rộng như $[-16, 16)$.
 
-\begin{analogybox}
-Một cây thước thẳng không thể vẽ cả một con đường quanh co. Một bảng giá 256 mục giống như một con đường vẽ bằng các bậc thang thô.
-\end{analogybox}
-
-\textbf{Các con số cần nhớ.}
+\textbf{Các con số.}
 \begin{itemize}
-  \item Bảng tra với $s = 8$ không đạt cả hai mục tiêu. Sai số của nó là 26 đến 35.5 bit sai số, so với 12 bit mà mục tiêu nghiêm ngặt cho phép. Với sigmoid, sai số hỗn hợp của nó là $1.6 \times 10^{-2}$.
-  \item Đa thức toàn cục với $d = 8$ không đạt cả hai mục tiêu, với 29 đến 48 bit sai số.
-  \item Đa thức từng khúc cho hàm mũ với $s = 6$ và $d = 4$ đạt mục tiêu nghiêm ngặt ở 11.4 bit sai số, với 421 ràng buộc R1CS và 3753 cổng UltraHonk.
-  \item Căn bậc hai theo kiểu gợi ý rồi kiểm tra là chính xác tuyệt đối (làm tròn xuống) với 221 ràng buộc R1CS. Căn bậc hai bằng đa thức hoặc bảng tra không bao giờ đạt được cả hai mục tiêu.
+  \item Bảng tra $s = 8$: 26 đến 35,5 bit sai số (mục tiêu nghiêm ngặt cho phép 12). Sigmoid: sai số hỗn hợp $1{,}6 \cdot 10^{-2}$.
+  \item Đa thức toàn cục $d = 8$: 29 đến 48 bit sai số.
+  \item PWP hàm mũ $s = 6$, $d = 4$: 11,4 bit sai số, 421 ràng buộc R1CS, 3753 cổng UltraHonk.
+  \item Căn bậc hai hint-and-verify: chính xác tuyệt đối (làm tròn xuống), 221 ràng buộc R1CS.
 \end{itemize}
+\say{Bảng tra và đa thức toàn cục quá thô so với mục tiêu. Chia miền thành khúc, hoặc để prover đưa hint mà mạch kiểm tra, đạt mục tiêu với chi phí vừa phải.}{Simple lookups and single global polynomials are too coarse for the targets. Splitting the range into pieces, or letting the prover supply a hint that the circuit checks, meets the targets at a modest cost.}
 
-\say{Bảng tra đơn giản và các đa thức toàn cục đơn lẻ quá thô so với mục tiêu. Chia miền thành các đoạn, hoặc để người chứng minh đưa ra một gợi ý mà mạch kiểm tra, sẽ đạt mục tiêu với chi phí vừa phải.}{Simple lookups and single global polynomials are too coarse for the targets. Splitting the range into pieces, or letting the prover supply a hint that the circuit checks, meets the targets at a modest cost.}
+\subsection{Phát hiện B: Padé và GL đắt trên Groth16 nhưng cạnh tranh trên UltraHonk}
+\textbf{Khẳng định.} Ở mục tiêu $2^{-20}$, Padé và GL cần nhiều ràng buộc R1CS hơn hẳn mạch lai RR+PWP, nhưng số cổng UltraHonk gần bằng.
 
-\subsection{Phát hiện B: Padé và GL đắt trên Groth16 nhưng rẻ trên UltraHonk}
-\textbf{Câu đơn giản.} Các phương pháp Padé và GL cần nhiều ràng buộc R1CS hơn đáng kể so với các mạch lai của chúng tôi, nhưng số cổng UltraHonk gần như bằng nhau.
+\textbf{Cơ chế.} Padé và GL dựa vào hint phép chia; mỗi số dư cần range check. Trong R1CS range check là tách bit (khoảng 1 ràng buộc/bit); trong UltraHonk là lookup.
 
-\begin{analogybox}
-Kiểm tra một số bằng cách đọc từng chữ số thì chậm. Tra nó trong danh mục thì nhanh. Groth16 kiểm tra từng bit. UltraHonk tra kết quả kiểm tra đó trong một bảng.
-\end{analogybox}
-
-\textbf{Các con số cần nhớ.}
+\textbf{Các con số.}
 \begin{itemize}
-  \item Hàm mũ: Padé dùng 848 ràng buộc R1CS và GL dùng 1405, so với 481 của mạch lai. Tức là gấp 1.8 đến 2.9 lần.
-  \item Logarit: GL dùng 1278 ràng buộc R1CS so với 484 của mạch lai, tức gấp 2.6 lần.
-  \item Cổng UltraHonk: Padé 5258 và GL 5288, so với 5491 của mạch lai. Chúng nằm trong phạm vi 5\% của mạch lai. Với logarit, GL dùng 4262 cổng so với 4164.
+  \item Hàm mũ: Padé 848, GL 1405 ràng buộc R1CS, so với 481 của mạch lai (gấp 1,8 đến 2,9 lần).
+  \item Logarit: GL 1278 so với 484 (gấp 2,6 lần).
+  \item Cổng UltraHonk: Padé 5258, GL 5288, mạch lai 5491 (trong khoảng $-4\%$ đến $+2\%$). Logarit: GL 4262 so với 4164.
 \end{itemize}
-
-\say{Trên Groth16, Padé và GL tốn gấp tới 2.9 lần số ràng buộc, vì các kiểm tra miền giá trị của chúng làm từng bit. Trên UltraHonk, các kiểm tra tương tự dùng bảng tra, nên các phương pháp nằm trong phạm vi 5\% so với mạch lai.}{On Groth16, Padé and GL cost up to 2.9 times as many constraints, because their range checks are bit-by-bit. On UltraHonk, the same checks use lookups, so the methods are within 5\% of the hybrid.}
+\say{Trên Groth16, Padé và GL tốn tới 2,9 lần số ràng buộc, vì range check của các phép chia được làm từng bit. Trên UltraHonk, cùng các range check đó dùng lookup, nên chênh lệch chỉ vài phần trăm.}{On Groth16, Padé and GL cost up to 2.9 times as many constraints, because the range checks of their divisions are bit-by-bit. On UltraHonk, the same checks use lookups, so the difference is only a few percent.}
 
 \subsection{Phát hiện C: cấu hình tốt nhất phụ thuộc vào hệ chứng minh}
-\textbf{Câu đơn giản.} Cấu hình rẻ nhất cho Groth16 khác với cấu hình rẻ nhất cho UltraHonk trong 10 trên 12 tổ hợp (họ phương pháp, mục tiêu) mà chúng tôi thử. Chúng chỉ trùng nhau với hàm mũ dạng đa thức từng khúc ở $2^{-16}$ và $2^{-24}$. Chọn nhầm cấu hình có thể làm chi phí tăng gấp đôi.
+\textbf{Khẳng định.} Cấu hình rẻ nhất cho Groth16 và cho UltraHonk khác nhau ở 10 trên 12 tổ hợp (3 họ phương pháp $\times$ 4 mục tiêu $2^{-12}, 2^{-16}, 2^{-20}, 2^{-24}$). Chỉ trùng ở PWP hàm mũ tại $2^{-16}$ và $2^{-24}$.
 
-\begin{analogybox}
-Một đôi giày vừa với chân này có thể làm đau chân kia. Hãy chọn đôi giày cho chân bạn đang đi.
-\end{analogybox}
+\textbf{Cơ chế.} Bộ chọn one-hot của R1CS dùng chung cho mọi cột hệ số, nên thêm khúc rẻ; trong UltraHonk mỗi cột hệ số là mảng ROM tốn cổng, còn phép nhân rẻ, nên tăng bậc rẻ hơn thêm khúc (mục~\ref{sec:backends}).
 
-\textbf{Các con số cần nhớ.}
+\textbf{Các con số.}
 \begin{itemize}
-  \item Groth16 thích nhiều đoạn với bậc thấp. UltraHonk thích ít đoạn hơn với bậc cao hơn.
-  \item Hàm mũ, đa thức từng khúc, ở $2^{-20}$: tối ưu cho Groth16 ($s=6$, $d=4$) dùng 421 ràng buộc và 3753 cổng. Tối ưu cho UltraHonk ($s=4$, $d=7$) dùng 848 ràng buộc và 3538 cổng. Dùng lựa chọn của UltraHonk trên Groth16 làm tốn thêm \textbf{+101\%}.
-  \item Hàm mũ, lai RR+PWP: dùng lựa chọn của UltraHonk trên Groth16 làm tốn thêm \textbf{+46\%}.
-  \item Lựa chọn cho sigmoid hầu như không thay đổi: \textbf{+0.5\%} trên Groth16 và \textbf{+10\%} trên UltraHonk.
-  \item Trường hợp xấu nhất là mức phạt khoảng \textbf{2 lần}.
+  \item PWP hàm mũ ở $2^{-20}$: tối ưu Groth16 $(s{=}6, d{=}4)$: 421 ràng buộc / 3753 cổng; tối ưu UltraHonk $(s{=}4, d{=}7)$: 848 ràng buộc / 3538 cổng. Dùng lựa chọn của UltraHonk trên Groth16: \textbf{+101\%}.
+  \item Hàm mũ RR+PWP: \textbf{+46\%} trên Groth16. Sigmoid: \textbf{+0,5\%} trên Groth16, \textbf{+10\%} trên UltraHonk.
 \end{itemize}
+\say{Phép xấp xỉ tốt nhất phụ thuộc vào hệ chứng minh. Dùng cấu hình của hệ khác có thể tốn gấp đôi, nên bộ tối ưu phải chọn riêng cho từng hệ.}{The best approximation depends on the proof backend. Using the other backend's configuration can cost up to twice as much, so the optimizer must choose per backend.}
 
-\say{Phép xấp xỉ tốt nhất phụ thuộc vào bộ chứng minh. Chọn cấu hình cho sai hệ có thể tốn gấp đôi chi phí, nên bộ tối ưu nên chọn theo từng hệ.}{The best approximation depends on the proof backend. Choosing the configuration for the wrong backend can cost up to twice as much, so the optimizer should choose per backend.}
+\subsection{Phát hiện D: gộp lô (batching) chia đều chi phí cố định của UltraHonk}
+\textbf{Khẳng định.} Khi một mạch tính $B$ đầu vào cùng lúc, số cổng UltraHonk trên mỗi lần tính giảm mạnh; số ràng buộc R1CS trên mỗi lần tính không đổi.
 
-\subsection{Phát hiện D: gộp nhiều lần tính}
-\textbf{Câu đơn giản.} Nếu một mạch tính nhiều đầu vào cùng lúc, chi phí cố định của UltraHonk được chia sẻ, và số cổng trên mỗi lần tính giảm mạnh.
+\textbf{Cơ chế.} UltraHonk có khoảng 2800 cổng cố định (bảng range check), được chia cho $B$ lần tính. Circom không chia sẻ gì giữa các lần tính.
 
-\begin{analogybox}
-Trả tiền thuê cửa hàng một lần cho 64 khách hàng, thay vì trả mỗi khách một lần.
-\end{analogybox}
+\textbf{Các con số.} Sigmoid PWP: $3464 \to 244$ cổng mỗi lần tính ở $B = 64$. Bảng tra $s = 8$: $3623 \to 317$. Hàm mũ RR+PWP: $5491 \to 482$. Ở $B = 64$, mạch sigmoid có 15636 cổng so với 26688 ràng buộc R1CS.
+\say{Gộp lô chia đều chi phí cố định của UltraHonk. Với 64 lần tính, mỗi lần sigmoid tốn 244 cổng thay vì 3464.}{Batching amortizes the fixed UltraHonk overhead. At batch size 64, one sigmoid evaluation costs 244 gates instead of 3464.}
 
-\textbf{Các con số cần nhớ.}
-\begin{itemize}
-  \item Sigmoid, đa thức từng khúc: số cổng UltraHonk trên mỗi lần tính giảm từ \textbf{3464 xuống 244} khi kích thước lô là 64.
-  \item Bảng tra với $s = 8$: 3623 xuống 317. Lai hàm mũ: 5491 xuống 482.
-  \item Với kích thước lô 64, mạch sigmoid có 15636 cổng UltraHonk so với 26688 ràng buộc R1CS.
-\end{itemize}
+\subsection{Phát hiện E: trong DeFi, lỗi ở mức công thức quan trọng hơn phép xấp xỉ}
 
-\say{Gộp lô giúp chia đều chi phí cố định của UltraHonk. Với kích thước lô 64, một lần tính sigmoid tốn 244 cổng thay vì 3464.}{Batching amortizes the fixed UltraHonk overhead. At batch size 64, one sigmoid evaluation costs 244 gates instead of 3464.}
+\subsubsection*{E1. Triệt tiêu (Balancer)}
+\begin{defbox}
+\textbf{Triệt tiêu (catastrophic cancellation)}: khi trừ hai số gần bằng nhau, các chữ số đầu giống nhau bị triệt tiêu, chỉ còn lại các chữ số cuối, vốn chứa sai số làm tròn. Sai số tuyệt đối giữ nguyên nhưng sai số \emph{tương đối} của kết quả tăng vọt.
+\end{defbox}
+\begin{exbox}
+$1{,}000001 - 1{,}000000 = 0{,}000001$. Mỗi số có 7 chữ số có nghĩa, kết quả chỉ còn 1: \textbf{mất 6 chữ số có nghĩa}. Ngay cả số thực 64 bit (float64) cũng cho $9{,}999999999177 \cdot 10^{-7}$ thay vì $10^{-6}$.
 
-\subsection{Phát hiện E: công thức DeFi cần chú ý nhiều hơn phép xấp xỉ}
-Phép xấp xỉ chỉ là một phần của bài toán. Ba vấn đề ở mức công thức quyết định độ chính xác của mã DeFi thực tế.
+Trong Balancer, với giao dịch nhỏ, $b = B_{\text{in}}/(B_{\text{in}} + A_{\text{in}})$ rất gần 1, nên $b^{w}$ gần 1 và $1 - b^{w}$ bị triệt tiêu. Ví dụ $B_{\text{in}} = 10^{6}$, $A_{\text{in}} = 1$: $b = 0{,}999999$.
+\end{exbox}
+\textbf{Cách sửa: dạng không triệt tiêu (cancellation-free).} Tính trực tiếp $u = A_{\text{in}}/(B_{\text{in}} + A_{\text{in}}) = 1 - b$ (một phép chia, không có phép trừ). Khi đó $\ln b = -u\,L(u)$ và $v = -w \ln b = w\,u\,L(u)$, rồi
+\[ 1 - b^{w} = 1 - e^{-v} = v \cdot H(v), \qquad H(v) = \frac{1 - e^{-v}}{v}, \]
+với $L(u) = -\ln(1-u)/u$ và $H(v)$ là các hàm trơn có giá trị gần 1, được xấp xỉ bằng PWP. Không còn phép trừ hai số gần bằng nhau; chỉ có các phép nhân, giữ nguyên sai số tương đối. Cuối cùng $A_{\text{out}} = \lfloor B_{\text{out}}\, v\, H(v) \rfloor$.
 
-\subsubsection*{E1. Triệt tiêu, mất chữ số (Balancer)}
-\textbf{Câu đơn giản.} Trừ hai số gần bằng nhau sẽ làm mất các chữ số. Công thức trên chuỗi trừ hai số gần 1, nên nó mất độ chính xác.
-
-\begin{analogybox}
-Hai cây thước, mỗi cây đo bằng một thước chỉ có vạch nguyên centimet. Cả hai đều đọc 100 cm, nên hiệu đọc được là 0. Hiệu thật là 0.03 cm. Thông tin đã mất trước khi phép trừ được thực hiện.
-\end{analogybox}
-
-Một ví dụ thập phân. Giả sử máy tính giữ 4 chữ số thập phân. Các giá trị thật là $1.00004$ và $1.00001$, và hiệu thật của chúng là $0.00003$. Khi lưu với 4 chữ số, cả hai đều thành $1.0000$, nên hiệu được tính là $0$. Đáp số sai 100\%.
-
-\textbf{Cách khắc phục.} Viết lại công thức sao cho không cần trừ hai số gần bằng nhau. Chúng tôi gọi đây là dạng \textbf{không triệt tiêu (cancellation-free)}.
-
-\textbf{Các con số cần nhớ.}
-\begin{itemize}
-  \item Công thức thích nghi trực tiếp (quỹ 50/50): sai số tương đối lớn nhất $2.16 \times 10^{-12}$. Nó trả dư trong \textbf{48.9\%} của 2000 giao dịch.
-  \item Công thức không triệt tiêu: sai số tương đối lớn nhất \textbf{$2.2 \times 10^{-18}$}.
-  \item Bản chuyển đúng từng bit của mã trên chuỗi: \textbf{$7.3 \times 10^{-15}$}.
-  \item Công thức trực tiếp: chi phí là 3552 ràng buộc R1CS và 4251 cổng. Mạch không triệt tiêu tốn 5170 ràng buộc (+46\%) và 4630 cổng (+9\%).
-\end{itemize}
+\textbf{Các con số.} Công thức trực tiếp (quỹ 50/50): sai số tương đối lớn nhất $2{,}16 \cdot 10^{-12}$, trả dư 48,9\% của 2000 giao dịch. Bản chuyển đúng từng bit của mã on-chain (WeightedMath): $7{,}3 \cdot 10^{-15}$. Dạng không triệt tiêu: \textbf{$2{,}2 \cdot 10^{-18}$} (khoảng 3400 lần thấp hơn bản chuyển ở 50/50). Chi phí: trực tiếp 3552 ràng buộc / 4251 cổng; không triệt tiêu 5170 (+46\%) / 4630 (+9\%).
 
 \subsubsection*{E2. Làm tròn an toàn}
-\textbf{Câu đơn giản.} Chúng tôi trừ một biên nhỏ khỏi số tiền chi trả, để việc làm tròn không bao giờ có lợi cho người giao dịch.
-
-\begin{analogybox}
-Một thu ngân luôn trả lại ít tiền thừa hơn số chính xác một chút, nên việc làm tròn không bao giờ có lợi cho khách hàng.
-\end{analogybox}
-
-\textbf{Các con số cần nhớ.}
-\begin{itemize}
-  \item Biên là $\delta \approx 1.0 \times 10^{-15}$, gấp bốn lần sai số lớn nhất đo được trên một tập kiểm định riêng.
-  \item Kết quả: \textbf{0 lần trả dư} trong 2000 giao dịch, với sai số tương đối lớn nhất $1.002 \times 10^{-15}$.
-  \item Đây là \textbf{đã kiểm định, chưa chứng minh}. Phần giới hạn cũng nhắc lại điều này.
-\end{itemize}
-
-\say{Làm tròn an toàn cho 0 lần trả dư trên 2000 giao dịch. Nó được kiểm định trên một tập giao dịch riêng, nhưng chúng tôi chưa chứng minh được.}{Safe rounding gave zero overpayments on 2000 trades. It was validated on a separate set of trades, but we have not proven it.}
+\begin{defbox}
+\textbf{Làm tròn an toàn (safe rounding)}: trừ một biên tương đối $\delta$ khỏi số tiền trả ra,
+\[ A_{o}' = A_{o} - \lceil \delta \cdot A_{o} \rceil, \]
+với $\delta$ lớn hơn sai số lớn nhất của mạch. Khi đó kết quả luôn nằm dưới giá trị đúng, tức không trả dư.
+\end{defbox}
+\begin{exbox}
+Dự án dùng $\delta = 18447/2^{64} \approx 1{,}0 \cdot 10^{-15}$, bằng 4 lần sai số lớn nhất đo trên một tập kiểm định riêng (15126 giao dịch). Minh họa: nếu $A_o = 10^{18}$ đơn vị nhỏ nhất, $\delta \cdot A_o = 1000{,}01$, nên trừ $\lceil 1000{,}01 \rceil = 1001$ đơn vị.
+\end{exbox}
+\textbf{Các con số.} \textbf{0 lần trả dư} trong 2000 giao dịch, sai số tương đối lớn nhất $1{,}002 \cdot 10^{-15}$. Đây là \textbf{đã kiểm định, chưa chứng minh}. Dạng không triệt tiêu \emph{một mình} vẫn trả dư trong 52,7\% giao dịch, nên cần cả hai.
+\say{Làm tròn an toàn cho 0 lần trả dư trên 2000 giao dịch. Nó được kiểm định trên một tập giao dịch riêng, nhưng chưa được chứng minh.}{Safe rounding gave zero overpayments on 2000 trades. It was validated on a separate set of trades, but we have not proven it.}
 
 \subsubsection*{E3. Tràn trường (Uniswap v3)}
-\textbf{Câu đơn giản.} Mã chuyển từ tick sang giá của Uniswap nhân các số có tích đạt tới $2^{256}$. Con số đó lớn hơn kích thước trường, khoảng $2^{254}$, nên tích bị quay vòng. Mã này không thể sao chép nguyên xi vào một mạch.
+\begin{defbox}
+\textbf{Số Q128}: số dấu phẩy cố định có 128 bit phân số, tức $V = v \cdot 2^{128}$. Tích của hai số Q128 có thể tới $2^{128} \cdot 2^{128} = 2^{256}$, lớn hơn $p \approx 2^{254}$, nên trong mạch tích bị lấy modulo $p$ và sai âm thầm (như $5 \cdot 4 \equiv 3$ trong $\mathbb{F}_{17}$).
+\end{defbox}
+\textbf{Khẳng định.} Mã TickMath của Uniswap v3 (tick $\to$ \texttt{sqrtPriceX96}) nhân các số Q128, nên không thể chép nguyên vào mạch. Nhóm so sánh hai cách: một bản chuyển sang Q96, và mạch của nhóm dùng RR + PWP cho hàm mũ, đầu ra Q64.96 làm tròn lên.
 
-\begin{analogybox}
-Đồng hồ đo quãng đường trong mục~\ref{sec:level0} một lần nữa. Một tích quá lớn sẽ quay vòng thành một số nhỏ, sai, và mạch không báo lỗi.
-\end{analogybox}
+\textbf{Các con số.} R1CS: \textbf{3979} so với 6699 của bản chuyển Q96 (\textbf{ít hơn 41\%}). UltraHonk: 9406 so với 6001 cổng (\textbf{nhiều hơn 57\%}), vì bảng hệ số $256 \times 9$ rẻ trong R1CS nhưng đắt trong UltraHonk. Độ chính xác sau khi làm tròn về số nguyên Q64.96: sai số tương đối lớn nhất $2{,}28 \cdot 10^{-10}$, bằng một đơn vị ở bit cuối tại giá nhỏ nhất, giống chính TickMath; bản chuyển Q96: $2{,}23 \cdot 10^{-10}$.
+\say{Mã on-chain của Uniswap vượt quá trường của hệ chứng minh. Mạch của nhóm cần ít hơn 41\% ràng buộc R1CS so với bản chuyển, chính xác như bản gốc ở bit cuối, nhưng tốn nhiều hơn 57\% cổng trên UltraHonk.}{Uniswap's on-chain code overflows the proof field. Our version needs 41\% fewer R1CS constraints than a port and is as accurate as the original at the last bit, but it costs 57\% more gates on UltraHonk.}
 
-\textbf{Các con số cần nhớ.}
-\begin{itemize}
-  \item Mạch của chúng tôi cho cùng phép tính tick sang giá dùng \textbf{3979} ràng buộc R1CS, so với 6699 của bản chuyển Q96 của TickMath. Tức là \textbf{ít hơn 41\%}.
-  \item Trên UltraHonk, mạch của chúng tôi dùng 9406 cổng so với 6001 của bản chuyển. Tức là nhiều hơn 57\%. Chúng tôi cũng báo cáo điều này.
-  \item Độ chính xác: sau khi làm tròn về định dạng đầu ra, sai số tương đối lớn nhất là $2.28 \times 10^{-10}$. Đó là một đơn vị ở chữ số cuối tại mức giá nhỏ nhất, giống như chính TickMath. Bản chuyển Q96 cho $2.23 \times 10^{-10}$.
-\end{itemize}
+\subsubsection*{E4. Định giá quyền chọn Black--Scholes}
+\textbf{Khẳng định.} Thay $\Phi$ (hàm phân phối chuẩn tích lũy) bằng bảng tra hoặc đường cong logistic làm giá quyền chọn sai khoảng 1--2\% giá giao ngay $S$. Phương pháp thích nghi của nhóm (PWP cho $\ln$/$\exp$, PWP đối xứng cho $\Phi$, hint cho $\sqrt{\cdot}$) có sai số khoảng $1{,}6 \cdot 10^{-13}$ của $S$.
 
-\say{Mã on-chain của Uniswap bị tràn trường chứng minh. Phiên bản Q96 của chúng tôi cần ít hơn 41\% ràng buộc R1CS so với bản chuyển, và chính xác như bản gốc ở chữ số cuối. Tuy vậy, trên UltraHonk nó tốn nhiều hơn 57\% cổng.}{Uniswap's on-chain code overflows the proof field. Our Q96 version needs 41\% fewer R1CS constraints than a port, and it is as accurate as the original at the last digit. On UltraHonk, however, it costs 57\% more gates.}
-
-\subsubsection*{E4. Định giá quyền chọn Black-Scholes}
-\textbf{Câu đơn giản.} Dùng một cách rút gọn cho phân phối chuẩn, hoặc một đường cong logistic thay cho nó, sẽ định giá quyền chọn sai 1 đến 2 phần trăm. Phương pháp thích nghi của chúng tôi chính xác đến khoảng $1.6 \times 10^{-13}$ của giá giao ngay.
-
-\begin{analogybox}
-Một nhiệt kế lệch 1 độ. Nghe có vẻ nhỏ, nhưng nó sai ở mọi lần đọc.
-\end{analogybox}
-
-\textbf{Các con số cần nhớ.}
-\begin{itemize}
-  \item Phương pháp thích nghi: sai số lớn nhất $1.59 \times 10^{-13}$ (tính như một phần của giá giao ngay $S$).
-  \item Cách rút gọn bằng bảng tra cho $\Phi$ (phân phối chuẩn): sai số lớn nhất $1.18 \times 10^{-2}$. Cách rút gọn logistic: $1.94 \times 10^{-2}$. Cả hai đều định giá sai khoảng 1 đến 2 phần trăm giá giao ngay.
-  \item Float64 Abramowitz và Stegun 26.2.17 (một công thức chuẩn được thiết kế cho sai số tuyệt đối khoảng $7.5 \times 10^{-8}$ trong $\Phi$): $1.93 \times 10^{-7}$. Mạch và tham chiếu float64 này không so sánh trực tiếp được, vì chúng dùng độ chính xác khác nhau.
-\end{itemize}
-
-\say{Các cách rút gọn cho phân phối chuẩn định giá quyền chọn sai 1 đến 2 phần trăm. Phương pháp thích nghi chính xác đến khoảng $10^{-13}$ của giá giao ngay.}{Shortcuts for the normal distribution misprice options by 1 to 2 percent. The adaptive method is accurate to about $10^{-13}$ of the spot price.}
+\textbf{Các con số.} Thích nghi: sai số lớn nhất $1{,}59 \cdot 10^{-13}$ (theo $S$). Bảng tra $\Phi$ ($s = 10$): $1{,}18 \cdot 10^{-2}$. Logistic: $1{,}94 \cdot 10^{-2}$. Tham chiếu float64 Abramowitz--Stegun 26.2.17 (không phải ZK, thiết kế cho sai số khoảng $7{,}5 \cdot 10^{-8}$ trong $\Phi$): $1{,}93 \cdot 10^{-7}$; không so sánh tỉ lệ trực tiếp. Làm tròn an toàn chưa được áp dụng cho Black--Scholes (tỉ lệ trả dư khoảng 46\%).
+\say{Các cách rút gọn cho phân phối chuẩn định giá sai 1 đến 2 phần trăm. Phương pháp thích nghi chính xác đến khoảng $10^{-13}$ của giá giao ngay.}{Shortcuts for the normal distribution misprice options by 1 to 2 percent. The adaptive method is accurate to about $10^{-13}$ of the spot price.}
 
 \begin{checkbox}
 \begin{enumerate}
-  \item Vì sao một bảng tra 256 mục không đạt mục tiêu?
-  \item Vì sao Padé và GL đắt hơn trên Groth16 so với lai?
-  \item ``Triệt tiêu'' (cancellation) nghĩa là gì, trong một câu?
-  \item Chi phí khi dùng lựa chọn tốt nhất của hệ sai là bao nhiêu?
+  \item Vì sao bảng tra 256 ô không đạt mục tiêu? Dùng công thức sai số.
+  \item Cơ chế nào làm Padé và GL đắt trên Groth16?
+  \item Triệt tiêu là gì? Cho một ví dụ số.
+  \item Dùng cấu hình của hệ sai có thể tốn thêm bao nhiêu?
 \end{enumerate}
-Đáp án ở cuối hướng dẫn này.
 \end{checkbox}
 
-\section{Các cải tiến của chúng tôi, trong một trang}\label{sec:improve}
-\textit{Thời gian: 12 phút.} Tiêu chí yêu cầu một \textbf{cải tiến hoặc mở rộng}. Chúng tôi có ba cải tiến, và mỗi cải tiến được đo so với bài báo hoặc so với một mốc đối chiếu đơn giản.
+% =====================================================================
+\section{Các cải tiến của nhóm}\label{sec:improve}
+\textit{Thời gian: 10 phút.} Tiêu chí yêu cầu một \textbf{cải tiến hoặc mở rộng}. Mỗi cải tiến dưới đây có khái niệm, cơ chế và số đo so với bài báo hoặc một mốc đối chiếu.
 
 \subsection{Cải tiến 1: chọn phương pháp theo hệ chứng minh}
-\textbf{Ý tưởng.} Phép xấp xỉ tốt nhất phụ thuộc vào hệ chứng minh. Vì vậy chúng tôi chọn phương pháp và các thiết lập của nó theo bộ chứng minh sẽ chạy phép chứng minh.
-
+\textbf{Khái niệm.} Chi phí của một phép xấp xỉ là số ràng buộc (Groth16) hoặc số cổng (UltraHonk), và hai thước đo này phản ứng khác nhau với range check và bảng hệ số. Vì vậy bộ tối ưu biên dịch các cấu hình ứng viên trên \emph{cả hai} hệ và chọn cấu hình rẻ nhất \emph{đo được} cho từng hệ.
 \begin{itemize}
-  \item \textbf{Trên Groth16} (Circom, R1CS), mạch lai theo khúc của chúng tôi cần \textbf{ít hơn 1.8 đến 2.9 lần ràng buộc} so với Padé và GL, với hàm mũ ở $2^{-20}$ (mục~\ref{sec:findings}, Phát hiện B).
-  \item \textbf{Trên UltraHonk} (Noir, bộ chứng minh riêng của bài báo), phương pháp của chúng tôi cần \textbf{ít hơn 13 đến 31\% cổng} so với Padé trong ba trên bốn trường hợp (trường hợp thứ tư nhiều hơn khoảng 3\%), và \textbf{ít hơn 1.8 đến 3.2 lần} so với GL, với độ chính xác tương đương. Với $e^{-x}$ ở 32 bit có một trường hợp gần hòa, nơi mạch của chúng tôi cao hơn 2\%.
-  \item Thiết lập tốt nhất khác nhau giữa hai hệ trong \textbf{10 trên 12} trường hợp.
+  \item \textbf{Groth16}: mạch lai RR+PWP cần \textbf{ít hơn 1,8 đến 2,9 lần} ràng buộc so với Padé và GL (hàm mũ ở $2^{-20}$, Phát hiện B).
+  \item \textbf{UltraHonk} (hệ của bài báo, thí nghiệm E6, độ chính xác tương đương, số cổng mỗi lần gọi ở $B = 100$): PWP chọn theo hệ dùng \textbf{ít hơn 13--31\%} cổng so với Padé trong 3 trên 4 trường hợp; trường hợp thứ tư ($e^{-x}$, 32 bit) nhiều hơn 2,6\% (89,2 so với 87,0). So với GL: \textbf{ít hơn 1,8--3,2 lần}.
+  \item Cấu hình tốt nhất khác nhau giữa hai hệ trong \textbf{10 trên 12} trường hợp; dùng nhầm có thể tốn tới \textbf{+101\%}.
 \end{itemize}
-
-\say{Phương pháp tốt nhất phụ thuộc vào hệ chứng minh. Chúng tôi chọn thiết lập cho từng hệ, nhờ đó tránh được mức phạt lên tới gấp đôi chi phí.}{The best method depends on the proof backend. We pick the setting for each backend, which avoids a penalty of up to double the cost.}
-
-\begin{analogybox}
-Một chiếc vali hoàn hảo cho máy bay có thể không vừa với ô tô. Hãy chọn túi cho chuyến đi bạn sắp đi.
-\end{analogybox}
+\say{Phương pháp tốt nhất phụ thuộc vào hệ chứng minh. Nhóm chọn cấu hình cho từng hệ, nhờ đó tránh được mức phạt tới gấp đôi chi phí.}{The best method depends on the proof backend. We pick the configuration for each backend, which avoids a penalty of up to double the cost.}
 
 \subsection{Cải tiến 2: sửa công thức DeFi, không chỉ phép xấp xỉ}
-\textbf{Ý tưởng.} Ngay cả một phép xấp xỉ hoàn hảo cũng có thể cho đáp số sai, nếu công thức làm mất chữ số, làm tròn sai hướng, hoặc bị tràn trường.
-
+\textbf{Khái niệm.} Một phép xấp xỉ hoàn hảo vẫn cho kết quả sai nếu công thức có triệt tiêu, làm tròn sai hướng, hoặc tràn trường.
 \begin{itemize}
-  \item \textbf{Balancer.} Sai số lớn nhất giảm từ $2.2 \times 10^{-12}$ (công thức trực tiếp) và $7.3 \times 10^{-15}$ (bản chuyển đúng từng bit của mã trên chuỗi) xuống $2.2 \times 10^{-18}$ (dạng không triệt tiêu).
-  \item \textbf{Làm tròn an toàn.} 0 lần trả dư trong 2000 giao dịch. Nó được kiểm định trên một tập giao dịch riêng, nhưng chưa được chứng minh.
-  \item \textbf{Uniswap v3.} Mạch Q96 của chúng tôi cần \textbf{ít hơn 41\% ràng buộc R1CS} so với bản chuyển TickMath, và chính xác tương đương ở chữ số cuối. Trên UltraHonk nó cần nhiều hơn 57\% cổng, nên sự đánh đổi phụ thuộc vào hệ chứng minh.
+  \item \textbf{Balancer}: viết lại $1 - b^{w} = v\,H(v)$ để bỏ phép trừ gần bằng nhau. Sai số lớn nhất từ $2{,}2 \cdot 10^{-12}$ (trực tiếp) và $7{,}3 \cdot 10^{-15}$ (bản chuyển mã on-chain) xuống $2{,}2 \cdot 10^{-18}$.
+  \item \textbf{Làm tròn an toàn}: $A_o' = A_o - \lceil \delta A_o \rceil$; 0 lần trả dư trong 2000 giao dịch (đã kiểm định, chưa chứng minh).
+  \item \textbf{Uniswap v3}: tránh tích Q128 vượt $p$; ít hơn 41\% ràng buộc R1CS so với bản chuyển Q96, nhưng nhiều hơn 57\% cổng UltraHonk.
 \end{itemize}
+\say{Công thức quan trọng ngang với phép xấp xỉ. Dạng không triệt tiêu và làm tròn an toàn sửa các lỗi mà một bản chuyển trực tiếp để lại.}{The formula matters as much as the approximation. The cancellation-free form and safe rounding fix the errors that a direct port would leave.}
 
-\say{Công thức quan trọng ngang với phép xấp xỉ. Balancer không triệt tiêu và làm tròn an toàn sửa các lỗi phía quỹ mà một bản chuyển trực tiếp sẽ để lại.}{The formula matters as much as the approximation. Cancellation-free Balancer and safe rounding fix the pool-side errors that a direct port would leave.}
-
-\subsection{Cải tiến 3: mở rộng vượt ra ngoài bài báo}
+\subsection{Cải tiến 3: mở rộng phạm vi so với bài báo}
 \begin{itemize}
-  \item \textbf{Hệ chứng minh thứ hai.} Bài báo chỉ đánh giá Noir và Barretenberg. Chúng tôi đo thêm Groth16 (Circom).
-  \item \textbf{Căn bậc hai và logarit.} Theo những gì chúng tôi tìm được, bài báo không đo riêng $\sqrt{x}$ hay $\ln x$. Chúng tôi thêm cả hai. Căn bậc hai dùng cách gợi ý rồi kiểm tra và chính xác tuyệt đối.
-  \item \textbf{Định giá quyền chọn Black-Scholes.} Phương pháp thích nghi của chúng tôi chính xác đến $1.6 \times 10^{-13}$ của giá giao ngay. Cách rút gọn bằng bảng tra cho phân phối chuẩn có sai số $1.2 \times 10^{-2}$, và cách rút gọn logistic có $1.9 \times 10^{-2}$. Cả hai đều định giá quyền chọn sai khoảng 1 đến 2 phần trăm.
+  \item \textbf{Hệ chứng minh thứ hai}: bài báo chỉ đánh giá Noir/Barretenberg; nhóm thêm Groth16 (Circom).
+  \item \textbf{$\sqrt{x}$ và $\ln x$}: theo cách đọc của nhóm, bài báo không đo riêng hai hàm này. Căn bậc hai hint-and-verify chính xác tuyệt đối; $\ln$ cần thu hẹp miền.
+  \item \textbf{Black--Scholes}: sai số $1{,}6 \cdot 10^{-13}$ của $S$, so với sai lệch 1--2\% của các cách rút gọn.
+  \item \textbf{Phân tích phản biện}: phân biệt sai số trung thực và sai số bảo đảm của GL (4,5--7,6 bit trong thiết lập chính).
 \end{itemize}
-
-\say{Chúng tôi không chỉ lặp lại bài báo. Chúng tôi chọn phương pháp theo từng hệ, sửa hai công thức DeFi, và thêm căn bậc hai, logarit và Black-Scholes.}{We did not only repeat the paper. We chose the method per backend, fixed two DeFi formulas, and added square root, logarithm and Black-Scholes.}
+\say{Nhóm không chỉ lặp lại bài báo. Nhóm chọn phương pháp theo từng hệ, sửa công thức DeFi, và thêm căn bậc hai, logarit, Black--Scholes.}{We did not only repeat the paper. We chose the method per backend, fixed DeFi formulas, and added square root, logarithm and Black-Scholes.}
 
 \begin{vibox}
 \begin{enumerate}[label=\arabic*., leftmargin=1.6em]
-  \item \textbf{Chọn phương pháp theo hệ chứng minh.} Với Groth16, phương pháp của nhóm cần ít hơn 1.8--2.9 lần ràng buộc R1CS so với Padé và GL. Trên UltraHonk, cần ít hơn 13--31\% cổng so với Padé ở 3/4 trường hợp (1 trường hợp nhiều hơn khoảng 3\%) và ít hơn 1.8--3.2 lần so với GL, với cùng độ chính xác. Cấu hình tốt nhất khác nhau ở 10 trên 12 trường hợp.
-  \item \textbf{Sửa công thức DeFi.} Sai số Balancer giảm từ $2.2\times10^{-12}$ (công thức trực tiếp) và $7.3\times10^{-15}$ (mã on-chain) xuống $2.2\times10^{-18}$. Làm tròn an toàn cho 0 lần trả dư trong 2000 giao dịch (đã kiểm định, chưa chứng minh).
-  \item \textbf{Uniswap.} Thiết kế lại để tránh tràn trường: giảm 41\% ràng buộc R1CS nhưng tăng 57\% cổng trên UltraHonk.
-  \item \textbf{Mở rộng.} Thêm hệ chứng minh thứ hai (Groth16), thêm căn bậc hai và $\ln$, và Black--Scholes đạt sai số $1.6\times10^{-13}$ (so với khoảng 1--2\% sai lệch của các phép rút gọn).
+  \item \textbf{Chọn theo hệ chứng minh.} \emph{Khái niệm:} R1CS tính 1 ràng buộc cho mỗi bit range check và dùng chung bộ chọn cho bảng hệ số; UltraHonk dùng lookup cho range check nhưng tính cổng cho bảng hệ số. Vì vậy cấu hình rẻ nhất khác nhau (10/12 trường hợp). \emph{Số đo:} Groth16 ít hơn 1,8--2,9 lần ràng buộc so với Padé/GL; UltraHonk ít hơn 13--31\% cổng so với Padé ở 3/4 trường hợp (1 trường hợp nhiều hơn 2,6\%) và ít hơn 1,8--3,2 lần so với GL.
+  \item \textbf{Bỏ triệt tiêu và làm tròn đúng hướng (Balancer).} \emph{Khái niệm:} thay $1 - b^{w}$ bằng $v\,H(v)$ để không trừ hai số gần bằng nhau; trừ biên $\lceil \delta A_o \rceil$ để kết quả luôn nhỏ hơn giá trị đúng. \emph{Số đo:} sai số $7{,}3 \cdot 10^{-15} \to 2{,}2 \cdot 10^{-18}$; 0 lần trả dư/2000 giao dịch (đã kiểm định, chưa chứng minh).
+  \item \textbf{Tránh tràn trường (Uniswap).} \emph{Khái niệm:} tích hai số Q128 tới $2^{256} > p \approx 2^{254}$ nên phải thiết kế lại thang số. \emph{Số đo:} $-41\%$ ràng buộc R1CS, $+57\%$ cổng UltraHonk.
+  \item \textbf{Mở rộng.} Thêm Groth16, $\sqrt{x}$ (hint-and-verify, chính xác tuyệt đối), $\ln x$ (thu hẹp miền), Black--Scholes (sai số $1{,}6 \cdot 10^{-13}$ so với 1--2\% của các cách rút gọn).
 \end{enumerate}
 \end{vibox}
 
 \begin{checkbox}
 \begin{enumerate}
-  \item Con số 1.8 đến 2.9 là gì, và đo trên hệ chứng minh nào?
-  \item Vì sao công thức trực tiếp của Balancer mất độ chính xác?
-  \item Vì sao mạch Uniswap của chúng tôi rẻ hơn trên Groth16 nhưng đắt hơn trên UltraHonk?
+  \item Con số 1,8--2,9 là tỉ số gì, đo trên hệ nào?
+  \item Vì sao dạng $v\,H(v)$ chính xác hơn $1 - b^{w}$?
+  \item Vì sao mạch Uniswap của nhóm rẻ hơn trên Groth16 nhưng đắt hơn trên UltraHonk?
 \end{enumerate}
 \end{checkbox}
 
-\section{Những hạn chế trung thực}
-\textit{Thời gian: 5 phút. Hãy nói những điều này nếu được hỏi. Đừng chờ đến khi bị hỏi.}
-
+% =====================================================================
+\section{Những hạn chế trung thực}\label{sec:limits}
+\textit{Thời gian: 4 phút. Hãy chủ động nói những điều này.}
 \begin{itemize}
-  \item \textbf{Thời gian.} Mọi số liệu thời gian đều đến từ một máy tính xách tay. Các mạch nhỏ, nên chi phí cố định chiếm ưu thế, và Groth16 cùng UltraHonk chạy qua các công cụ khác nhau. Số ràng buộc và số cổng là so sánh đáng tin cậy hơn. Thời gian trong bài báo được đo trên một máy khác, nên chúng tôi chỉ so sánh tỉ lệ.
-  \item \textbf{Tái lập chỉ là một phần.} Bộ mã không có script cho thước đo sai số của bài báo, nên chúng tôi không tái lập được các bit sai số. Các lần chạy bộ mã của chúng tôi dùng phiên bản công cụ mới hơn các phiên bản được ghim, vốn không chạy được.
-  \item \textbf{Sai số được đo, chưa được chứng minh.} Chúng tôi đo sai số trên lưới các đầu vào, gồm mọi biên đoạn và các điểm lân cận. Chỉ có gợi ý căn bậc hai và một số đồng nhất thức đại số là chính xác theo cấu trúc.
-  \item \textbf{Bảo đảm Gauss--Legendre yếu hơn.} Mạch kiểm tra $|\hat L - r| \le \tau$ với $\tau = 2^{-28}$, trong đó $\hat L$ là cầu phương của $\ln$ chứ không phải chính $\ln$. Người chứng minh trung thực nhận 0 bit sai số. Trong thiết lập chính của chúng tôi, một người chứng minh gian lận có thể đẩy sai số được bảo đảm lên khoảng 4.5 bit (với thu hẹp về số nguyên gần nhất) hoặc khoảng 7.6 bit (trên toàn bộ cửa sổ thu hẹp). Giá trị chính xác phụ thuộc vào số nút và độ chính xác. Cả hai đều nằm trong mục tiêu 12 bit.
-  \item \textbf{Làm tròn an toàn chưa được chứng minh,} và nó chưa được áp dụng cho mạch Black-Scholes. Ở đó, tỉ lệ trả dư khoảng 46\%. Cùng cách khắc phục có thể áp dụng, nhưng chúng tôi chưa chạy thử.
-  \item \textbf{Thiết lập tin cậy (trusted setup).} Khóa Groth16 của chúng tôi lấy từ một tệp Powers-of-Tau cục bộ, có một người đóng góp và một chuỗi entropy cố định. Chúng chỉ dùng để đo hiệu năng và tuyệt đối không được dùng khi triển khai.
-  \item \textbf{Giới hạn của trình biên dịch.} Circom 2.2.3 làm tràn ngăn xếp mặc định với bảng tra 4096 mục. Biến thể bảng tra Balancer có kết quả độ chính xác nhưng không có chi phí mạch.
-  \item \textbf{Phạm vi.} Chúng tôi chỉ quét $f = 32$ cho các thành phần cơ bản, và chúng tôi đo thời gian kiểm chứng ngoài chuỗi và kích thước chứng minh, không đo gas trên chuỗi.
+  \item \textbf{Thời gian đo trên một máy xách tay.} Các mạch nhỏ (dưới $2^{11}$ ràng buộc, dưới $2^{13}$ cổng) nên chi phí cố định chiếm ưu thế: một lần tính mất 0,32--0,38 s (Groth16) và 0,08--0,10 s (UltraHonk) với mọi phương pháp. Số ràng buộc và số cổng là thước đo so sánh đáng tin hơn.
+  \item \textbf{Tái lập một phần.} Artifact không có script cho thước đo sai số; nhóm phải dùng phiên bản công cụ mới hơn bản được ghim.
+  \item \textbf{Sai số được đo, chưa được chứng minh.} Sai số đo trên lưới đầu vào (gồm mọi biên khúc và lân cận). Chỉ hint căn bậc hai và một số đồng nhất thức là chính xác theo cấu trúc.
+  \item \textbf{Bảo đảm của GL yếu hơn sai số trung thực}: 4,5--7,6 bit trong thiết lập chính, phụ thuộc $n$ và $f$; vẫn trong mục tiêu 12 bit.
+  \item \textbf{Làm tròn an toàn chưa được chứng minh}, và chưa áp dụng cho Black--Scholes (trả dư khoảng 46\%).
+  \item \textbf{Trusted setup} cục bộ, một người đóng góp: chỉ để đo hiệu năng.
+  \item \textbf{Giới hạn trình biên dịch}: Circom 2.2.3 tràn ngăn xếp mặc định với bảng 4096 ô; biến thể bảng tra của Balancer có số đo độ chính xác nhưng không có chi phí mạch.
+  \item \textbf{Phạm vi}: chỉ quét $f = 32$ cho hàm cơ bản; đo thời gian kiểm tra ngoài chuỗi và kích thước proof, không đo gas trên chuỗi.
 \end{itemize}
 
-\section{10 slide, từng cái một}\label{sec:slides}
-\textit{Thời gian: 10 phút.} Bộ slide có 10 trang, kèm ghi chú người nói trong \texttt{slides/slides-notes.pdf}. Với mỗi slide, hãy đọc những gì nó hiển thị và một điều cần nói. Đừng học thuộc lòng từng chữ. Hãy nắm ý chính.
+% =====================================================================
+\section{Bộ slide 10 trang, từng slide một}\label{sec:slides}
+\textit{Thời gian: 10 phút.} Bộ slide là \texttt{slides/NT547\_Nhom10\_BaoCaoTienDo.pptx}, mỗi slide có ghi chú người nói. Tổng thời gian nói khoảng 8 phút. Đừng học thuộc từng chữ; hãy nắm khái niệm và các con số.
 
-\begin{enumerate}[label=\textbf{Slide \arabic*.}, leftmargin=3.2em]
-  \item \textbf{Tiêu đề.} Tiêu đề, hai tác giả, giảng viên hướng dẫn và môn học. \emph{Nói:} Đây là đồ án của chúng tôi về xấp xỉ các hàm cong bên trong mạch zero-knowledge cho DeFi. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``This is our project on approximating curved functions inside zero-knowledge circuits for DeFi.''}
-  \item \textbf{DeFi cần exp, ln và căn bậc hai, nhưng mạch ZK chỉ có $+$ và $\times$.} Slide hiển thị công thức hoán đổi Balancer, và một máy tính chỉ có nút cộng và nhân. \emph{Nói:} Công thức hoán đổi cần một lũy thừa, mà mạch không có phím nào cho nó, nên chúng ta phải xấp xỉ. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``The swap formula needs a power, and a circuit has no key for it, so we must approximate.''}
-  \item \textbf{Chúng tôi tái lập và mở rộng một bài báo USENIX Security 2026 (CORE A*).} Slide hiển thị tiêu đề bài báo và bốn bước theo tiêu chí. \emph{Nói:} Chúng tôi chọn một bài báo hàng đầu và thực hiện cả bốn bước: đọc, tái lập, đo và cải tiến. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``We chose a top-tier paper and did all four steps: read, reproduce, measure and improve.''}
-  \item \textbf{Sáu cách xấp xỉ một hàm.} Slide liệt kê bốn kỹ thuật (bảng tra cứu, đa thức từng khúc, thu hẹp miền, gợi ý rồi kiểm tra) và hai phương pháp từ bài báo (Padé và GL). \emph{Nói:} Mỗi phương pháp đánh đổi độ chính xác lấy chi phí chứng minh, và lựa chọn đúng phụ thuộc vào bộ chứng minh. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``Each method trades accuracy against proof cost, and the right choice depends on the backend.''}
-  \item \textbf{Một mô tả được biên dịch sang hai hệ chứng minh và được kiểm tra tự động.} Slide hiển thị một IR duy nhất đưa vào bộ thông dịch, Circom và Noir. \emph{Nói:} Chúng tôi viết mỗi phương pháp một lần, và các công cụ đồng ý trên cả 34 mạch kiểm thử. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``We write each method once, and the tools agree on all 34 test circuits.''}
-  \item \textbf{Các kết quả tốc độ của bài báo được tái lập; các khẳng định về độ chính xác chỉ đúng một phần.} Slide hiển thị thời gian chứng minh đã tái lập và so sánh bit sai số. \emph{Nói:} Thời gian được tái lập: máy tính của chúng tôi nhanh hơn số liệu báo cáo từ 6 đến 32 phần trăm. Bit sai số chỉ đúng một phần, vì script đo sai số của bài báo không được công bố. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``Times reproduce: our laptop is 6 to 32 percent faster than reported. Error bits hold only partly, because the paper's error script is not released.''}
-  \item \textbf{Cải tiến 1: chọn phương pháp theo hệ chứng minh.} Slide hiển thị số ràng buộc trên Groth16 và số cổng trên UltraHonk. \emph{Nói:} Trên Groth16 chúng tôi cần ít hơn 1.8 đến 2.9 lần ràng buộc. Trên UltraHonk chúng tôi cần ít hơn tới 31 phần trăm cổng so với Padé trong ba trên bốn trường hợp. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``On Groth16 we need 1.8 to 2.9 times fewer constraints. On UltraHonk we need up to 31 percent fewer gates than Padé in three of four cases.''}
-  \item \textbf{Cải tiến 2: sửa công thức DeFi, không chỉ phép xấp xỉ.} Slide hiển thị bậc thang sai số Balancer và việc tràn trường của Uniswap. \emph{Nói:} Sai số Balancer giảm từ $2.2 \times 10^{-12}$ xuống $2.2 \times 10^{-18}$, và làm tròn an toàn cho 0 lần trả dư. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``The Balancer error falls from $2.2 \times 10^{-12}$ to $2.2 \times 10^{-18}$, and safe rounding gave zero overpayments.''}
-  \item \textbf{Trạng thái: đã hoàn thành cả bốn bước theo tiêu chí.} Slide hiển thị danh sách kiểm tra: Đọc, Tái lập, Đo, Cải tiến. \emph{Nói:} Cả bốn bước đã hoàn thành. Chứng minh các chặn sai số và làm tròn an toàn là công việc trong tương lai. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``All four steps are done. Proofs of error bounds and safe rounding are future work.''}
-  \item \textbf{Thông điệp rút ra và Câu hỏi.} Slide liệt kê ba thông điệp chính và mời đặt câu hỏi. \emph{Nói:} Không có phép xấp xỉ đơn lẻ nào thắng tuyệt đối. Hãy kiểm tra công thức cùng với phép xấp xỉ. Hãy tin tưởng, nhưng vẫn kiểm tra. \\
-  \textbf{Câu tiếng Anh để nói:} \textit{``No single approximation wins. Check the formula as well as the approximation. Trust, but check.''}
+\begin{enumerate}[label=\textbf{Slide \arabic*.}, leftmargin=3.6em]
+  \item \textbf{Tiêu đề.} \emph{Hiển thị:} ``Xấp xỉ hàm phi đa thức trong mạch ZK cho DeFi: tái lập và mở rộng''; bài báo Sridhar và cộng sự, USENIX Security 2026 (CORE A*); hai thành viên, GVHD. \emph{Nói (20 giây):} giới thiệu nhóm và đề tài: chứng minh bằng ZKP các phép tính DeFi có hàm phi đa thức; nhóm đọc, tái lập và mở rộng một bài báo A*. \\
+  \textit{``We read, reproduced and extended a USENIX Security 2026 paper on proving non-polynomial functions in ZK circuits for DeFi.''}
+
+  \item \textbf{Bài báo trong một slide.} \emph{Hiển thị:} tiêu đề, tác giả, hội nghị, mã QR; một câu tóm tắt: GL và Padé, độ sâu nhân $\le 4$, sai số thấp hơn 2--256 lần baseline, nhưng chỉ thử trên Noir. \emph{Nói (60 giây):} GL kiểm tra đáp án bằng cách tính tích phân $\int_1^{\hat y} dt/t$ bằng vài nút cầu phương; Padé là tỉ số hai đa thức bậc thấp. Điểm hạn chế: chỉ một hệ chứng minh. Chuyển ý sang vấn đề. \\
+  \textit{``The paper checks a hinted answer with a Gauss--Legendre integral, or uses a Padé ratio of two short polynomials, but it evaluates only one proof system.''}
+
+  \item \textbf{Vấn đề: DeFi cần hàm phi đa thức.} \emph{Hiển thị:} công thức Balancer $A_{\text{out}} = B_{\text{out}}(1 - (B_{\text{in}}/(B_{\text{in}} + A_{\text{in}}))^{w})$; Uniswap cần $\sqrt{1{,}0001^{t}}$; quyền chọn cần $\ln$, $\sqrt{\cdot}$, $\Phi$; vì sao cách cũ chưa đủ (bảng tra sigmoid 256 ô sai $1{,}6 \cdot 10^{-2}$; đa thức toàn cục không đạt $2^{-20}$). \emph{Nói (60 giây):} mạch ZK chỉ có phép cộng và phép nhân trên trường $\Fp$; lũy thừa $b^{w} = e^{w \ln b}$ cần $e^{x}$ và $\ln x$; tiền thật đi theo kết quả nên sai số và hướng làm tròn quan trọng. (Ghi chú: phần ghi chú của slide có câu ví von ``máy tính chỉ có hai nút''; khi nói, nên dùng câu khái niệm ở trên.) \\
+  \textit{``A ZK circuit only has addition and multiplication over a prime field, but a Balancer swap needs a fractional power, which needs exp and ln.''}
+
+  \item \textbf{Câu hỏi nghiên cứu và đóng góp.} \emph{Hiển thị:} RQ1 (tái lập được không), RQ2 (so sánh trên Groth16 và UltraHonk), RQ3 (chọn theo hệ và sửa công thức DeFi có cải thiện không); đóng góp: tái lập, đo (6 thực nghiệm, 34 mạch kiểm tra chéo), cải tiến. \emph{Nói (50 giây):} ba câu hỏi ứng với thang đánh giá đọc $\to$ tái lập $\to$ đo $\to$ cải tiến; cả bốn bước đã xong. \\
+  \textit{``Our three questions map to the course rubric: reproduce, measure, improve.''}
+
+  \item \textbf{Tổng quan phương pháp.} \emph{Hiển thị:} sơ đồ: hàm cần tính ($e^{x}$, $\ln x$, $\sqrt{x}$, $\sigma$) $\to$ mô tả + bộ tối ưu (thẻ cam, chọn $s$, $d$ theo hệ) $\to$ ba nhánh: tham chiếu Python, Circom $\to$ Groth16 (ràng buộc R1CS), Noir $\to$ UltraHonk (cổng) $\to$ kiểm tra chéo (34/34). \emph{Nói (60 giây):} mỗi phương pháp viết một lần trong IR; ba công cụ cho kết quả giống hệt nhau, nên so sánh hai hệ là công bằng; điểm mới là chọn $(s, d)$ riêng cho từng hệ. \\
+  \textit{``Each method is written once; the interpreter, Circom and Noir agree on all 34 test circuits, so the backend comparison is fair.''}
+
+  \item \textbf{Thiết lập thực nghiệm.} \emph{Hiển thị:} bảng: bài báo và cách tái lập (artifact Zenodo + bản tự xây lại); hàm và miền ($e^{x}$, $\ln x$, $\sqrt{x}$, sigmoid ở 32 bit; $e^{-x}$, sigmoid trên $[-1, 1]$ như bài báo); hai hệ chứng minh; thước đo (bit sai số, số ràng buộc/cổng, thời gian trung vị 5 lần); ứng dụng (Balancer, Uniswap v3, Black--Scholes). Lưu ý: một máy i7-1360P. \emph{Nói (50 giây):} vì mạch nhỏ, thời gian bị chi phí cố định chi phối, nên so sánh chính bằng số ràng buộc và số cổng. \\
+  \textit{``Circuits are small, so fixed costs dominate time; we compare mainly by constraint and gate counts.''}
+
+  \item \textbf{Kết quả tái lập.} \emph{Hiển thị:} biểu đồ cột thời gian chứng minh $\sigma(x)$ (ms/lần, mã của tác giả, trung vị 5 lần): xám là số bài báo, xanh là số nhóm đo, ở 16 và 32 bit cho bảng tra, Taylor, Padé, GL (ví dụ Padé 32 bit 1,03 $\to$ 0,97; bảng tra 32 bit 1,48 $\to$ 1,07). \emph{Nói (70 giây):} nhanh hơn 6--32\%, thứ tự ở 16 bit giữ nguyên, nên tốc độ được tái lập; riêng bảng tra 32 bit chậm như bài báo thì không tái lập. Độ chính xác: GL khoảng 4 bit chỉ đúng khi số nút tăng theo độ chính xác (3,5 bit với 8 nút ở 32 bit); phân biệt sai số trung thực (0 bit) và sai số bảo đảm (mục~\ref{sec:honest}). \\
+  \textit{``The speed results reproduce: 6 to 32 percent faster on our laptop, same ranking at 16 bits. The GL accuracy guarantee holds only when the number of nodes grows with precision.''}
+
+  \item \textbf{Cải tiến của nhóm.} \emph{Hiển thị:} Cải tiến 1 (chọn theo hệ: Groth16 ít hơn 1,8--2,9 lần ràng buộc so với Padé, GL; UltraHonk ít hơn tới 31\% cổng so với Padé, 3/4 trường hợp); Cải tiến 2 (Balancer $7{,}3 \cdot 10^{-15} \to 2{,}2 \cdot 10^{-18}$, 0 lần trả dư/2000; Uniswap tràn trường $\to$ thiết kế lại); kết luận: cấu hình tốt nhất khác nhau ở 10/12 trường hợp. \emph{Nói (70 giây):} giải thích cơ chế bằng một câu: range check từng bit trong R1CS, lookup trong UltraHonk; Balancer bỏ phép trừ gần bằng nhau. \\
+  \textit{``Range checks cost one constraint per bit in R1CS but use lookups in UltraHonk, so the cheapest method differs; for Balancer we removed the cancellation and rounded in the pool's favour.''}
+
+  \item \textbf{Tóm tắt.} \emph{Hiển thị:} ba điều cần nhớ: tốc độ tái lập được (nhanh hơn 6--32\%), độ chính xác một phần; phương pháp tốt nhất phụ thuộc hệ chứng minh (chọn sai có thể tốn gấp đôi); trong DeFi, sửa công thức quan trọng hơn phép xấp xỉ. Dòng cuối: bước tiếp theo và hạn chế (một máy, mạch nhỏ, cận sai số đo chứ chưa chứng minh). \emph{Nói (50 giây):} đọc ba ý và nêu hạn chế chủ động. \\
+  \textit{``No single method wins; choose per backend, and fix the formula before approximating it.''}
+
+  \item \textbf{Xin cảm ơn.} \emph{Hiển thị:} ``Câu hỏi và thảo luận'', email hai thành viên. \emph{Nói:} cảm ơn và mời đặt câu hỏi; chuẩn bị mở mục~\ref{sec:qa}. \\
+  \textit{``Thank you. We are happy to take questions.''}
 \end{enumerate}
 
 \begin{checkbox}
 \begin{enumerate}
-  \item Slide nào hiển thị các khẳng định của bài báo, và slide nào hiển thị những gì đã tái lập?
-  \item Điều cần nói ở slide 7 là gì?
+  \item Slide nào hiển thị kết quả tái lập, và biểu đồ của nó so sánh gì?
+  \item Ở slide 8, cơ chế nào giải thích vì sao phương pháp tốt nhất khác nhau giữa hai hệ?
 \end{enumerate}
 \end{checkbox}
 
-\section{Luyện tập hỏi đáp khi bảo vệ}
+% =====================================================================
+\section{Luyện tập hỏi đáp khi bảo vệ}\label{sec:qa}
 \small
-\textit{Thời gian: 13 phút. Hãy trả lời từng câu bằng lời của bạn trước, rồi mới đối chiếu.}
+\textit{Thời gian: 12 phút. Trả lời bằng lời của bạn trước, rồi đối chiếu. Mỗi đáp án bắt đầu bằng khái niệm, sau đó mới đến số.}
 
 \begin{enumerate}[label=\textbf{Q\arabic*.}, leftmargin=2.2em]
-  \item \textbf{Các bạn có thực sự tái lập bài báo, hay chỉ đọc nó?}
-  Chúng tôi làm cả hai. Chúng tôi chạy bộ mã của tác giả với các phiên bản công cụ mới hơn, và thời gian chứng minh của nó nhanh hơn số liệu báo cáo từ 6 đến 32 phần trăm, nên các kết quả về tốc độ được tái lập. Chúng tôi cũng xây dựng lại các phương pháp trong công cụ riêng và đo đạc. Chúng tôi không tái lập được các bit sai số, vì bộ mã không có script đo sai số.
+  \item \textbf{Vì sao mạch ZK không tính được $e^{x}$ trực tiếp?}
+  Mạch số học chỉ có cộng và nhân trên $\Fp$, nên chỉ biểu diễn đúng được đa thức. $e^{x}$ là hàm phi đa thức, nên phải xấp xỉ (PWP, Padé, GL) hoặc kiểm tra một đáp án do prover đưa (hint-and-verify).
 
-  \item \textbf{Vì sao thời gian của các bạn nhanh hơn của bài báo?}
-  Lần chạy của chúng tôi dùng một máy tính xách tay khác (i7-1360P, so với M3 Pro của bài báo) và các phiên bản công cụ mới hơn (\texttt{bb 6.0.0}). Chúng tôi chưa tách được yếu tố nào gây ra chênh lệch, nên chúng tôi so sánh tỉ lệ, không so sánh thời gian tuyệt đối.
+  \item \textbf{Witness là gì trong mạch của các bạn?}
+  Là mọi giá trị prover dùng để thỏa ràng buộc: đầu vào bí mật, các giá trị trung gian (tích, kết quả cắt cụt) và các hint như thương, số dư, căn bậc hai nguyên.
 
-  \item \textbf{Vì sao các bạn không tái lập được bit sai số?}
-  Bộ mã không có script cho thước đo sai số của bài báo. Các tác giả nói những con số độ chính xác đó được tính bằng tay. Sai số trung thực của GL trong chúng tôi là 0 bit, và bảo đảm của nó là 3.5 bit với 8 nút ở 32 bit. Con số này chỉ khớp với ``khoảng 4 bit'' của bài báo khi số nút tăng theo độ chính xác. Padé và Taylor không so sánh trực tiếp được, vì thước đo khác nhau.
+  \item \textbf{Các bạn có thực sự tái lập bài báo, hay chỉ đọc?}
+  Tái lập nghĩa là chạy lại và so sánh số đo. Nhóm chạy artifact của tác giả (thời gian nhanh hơn 6--32\%, thứ tự ở 16 bit giữ nguyên) và tự cài đặt lại các phương pháp (E6). Bit sai số không tái lập được vì artifact không có script tính thước đo sai số.
 
-  \item \textbf{Cải tiến của các bạn so với bài báo cụ thể là gì?}
-  Có hai điều. Thứ nhất, chúng tôi chọn phép xấp xỉ theo từng hệ chứng minh. Trên UltraHonk, đa thức từng khúc được chọn theo hệ của chúng tôi dùng ít hơn 13 đến 31 phần trăm cổng so với Padé trong ba trên bốn trường hợp (nhiều hơn khoảng 3 phần trăm ở trường hợp thứ tư), và ít hơn 1.8 đến 3.2 lần so với GL, với độ chính xác tương đương. Thứ hai, chúng tôi sửa các công thức DeFi. Với Balancer, sai số giảm xuống $2.2 \times 10^{-18}$, so với $7.3 \times 10^{-15}$ của bản chuyển trên chuỗi.
+  \item \textbf{Vì sao thời gian của các bạn nhanh hơn bài báo?}
+  Phần cứng và phiên bản khác: i7-1360P so với Apple M3 Pro của bài báo, \texttt{bb 6.0.0} so với \texttt{bb 5.0.0}. Nhóm chưa tách được yếu tố nào gây chênh lệch, nên chỉ so sánh tỉ lệ và thứ tự.
 
-  \item \textbf{Cải tiến có thực sự đúng trên chính hệ chứng minh của bài báo không?}
-  Có, với UltraHonk, là hệ chứng minh của bài báo. Trong thí nghiệm E6 của chúng tôi, với độ chính xác tương đương, chúng tôi dùng ít hơn 13 đến 31 phần trăm cổng so với Padé trong ba trên bốn trường hợp. Ở trường hợp thứ tư, chúng tôi dùng nhiều hơn khoảng 3 phần trăm (89.2 so với 87.0 cổng mỗi lần gọi). Khoản tiết kiệm lớn 1.8 đến 2.9 lần trên Groth16 là một kết quả thứ hai trên một hệ khác, mà bài báo không đánh giá.
-
-  \item \textbf{CORE A* là gì?}
-  CORE là một bảng xếp hạng độc lập các hội nghị khoa học máy tính. A* là hạng cao nhất. USENIX Security là một hội nghị A*, nên bài báo chúng tôi tái lập là một công bố hàng đầu.
-
-  \item \textbf{Vì sao không chỉ dùng bảng tra cứu?}
-  Một bảng 256 mục quá thô: sai số hỗn hợp của sigmoid là $1.6 \times 10^{-2}$. Bảng lớn hơn tốn nhiều chi phí hơn trên Groth16. Các kết quả tốt nhất của chúng tôi dùng các đoạn với đa thức, hoặc gợi ý.
-
-  \item \textbf{Vì sao có hai hệ chứng minh?}
-  Hai hệ tính phí khác nhau. Groth16 tính phí theo mỗi phép nhân và mỗi bit kiểm tra miền giá trị. UltraHonk tính phí theo cổng, với bảng tra rẻ và một chi phí cố định. Các dự án thực tế dùng cả hai, nên phương pháp đúng phụ thuộc vào hệ bạn dùng. So sánh hai hệ là lõi của nghiên cứu.
+  \item \textbf{Sai số trung thực và sai số bảo đảm khác nhau thế nào?}
+  Sai số trung thực là sai số khi prover làm đúng. Sai số bảo đảm là sai số xấu nhất mà mạch vẫn chấp nhận; verifier chỉ dựa được vào con số này. Với GL, mạch chấp nhận mọi $\hat y$ có $|L(\hat y) - r| \le \tau$, nên bảo đảm là khoảng $\tau + q$: 4,5--7,6 bit, dù sai số trung thực là 0.
 
   \item \textbf{Gauss--Legendre có kém an toàn không?}
-  Không theo nghĩa bị phá vỡ. Bảo đảm của nó yếu hơn. Người chứng minh trung thực nhận 0 bit sai số. Một người chứng minh gian lận có thể đạt khoảng 4.5 đến 7.6 bit sai số trong thiết lập chính của chúng tôi, và giá trị chính xác phụ thuộc vào số nút và độ chính xác. Ví dụ, với 8 nút ở 32 bit, bản cài đặt lại của chúng tôi bảo đảm 3.5 bit. Tất cả các con số này đều nằm trong mục tiêu 12 bit. Chúng tôi báo cáo chặn bảo đảm, không báo cáo sai số trung thực.
+  Không bị phá vỡ, nhưng bảo đảm yếu hơn sai số trung thực: 4,5--7,6 bit trong thiết lập chính, 3,5 bit với 8 nút ở 32 bit trong bản cài đặt lại. Tất cả đều trong mục tiêu 12 bit. Nhóm báo cáo con số bảo đảm.
+
+  \item \textbf{Cải tiến cụ thể so với bài báo là gì?}
+  Khái niệm: chi phí phụ thuộc hệ chứng minh, nên chọn phương pháp theo hệ. Trên UltraHonk (hệ của bài báo), PWP chọn theo hệ ít hơn 13--31\% cổng so với Padé ở 3/4 trường hợp (nhiều hơn 2,6\% ở trường hợp còn lại) và ít hơn 1,8--3,2 lần so với GL. Trên Groth16, ít hơn 1,8--2,9 lần ràng buộc. Thêm nữa: sửa công thức Balancer ($2{,}2 \cdot 10^{-18}$ so với $7{,}3 \cdot 10^{-15}$ của bản chuyển on-chain).
+
+  \item \textbf{Vì sao Padé và GL đắt trên Groth16?}
+  Chúng dùng hint phép chia, mỗi số dư cần range check. Trong R1CS range check tách bit, khoảng 1 ràng buộc mỗi bit; trong UltraHonk dùng lookup. Vì vậy Padé 848 và GL 1405 ràng buộc so với 481 của mạch lai, nhưng cổng UltraHonk chỉ chênh vài phần trăm.
+
+  \item \textbf{Vì sao không chỉ dùng bảng tra?}
+  Sai số bảng tra không nội suy bằng khoảng độ dốc nhân nửa bước. Sigmoid 256 ô: $0{,}25 \cdot 0{,}0625 \approx 1{,}6 \cdot 10^{-2}$, khoảng 26 bit sai số, so với 12 bit cho phép. Giảm sai số cần bảng lớn theo cấp số nhân, mà bảng 4096 ô đã làm Circom tràn ngăn xếp mặc định.
+
+  \item \textbf{Vì sao cần hai hệ chứng minh?}
+  Hai hệ dùng hai mô hình chi phí khác nhau (ràng buộc R1CS và cổng PLONK-ish có lookup), và cả hai đều được dùng trong thực tế. Cấu hình rẻ nhất khác nhau ở 10/12 trường hợp, nên so sánh hai hệ là lõi của nghiên cứu.
 
   \item \textbf{Vì sao thời gian chứng minh gần như giống nhau với mọi phương pháp?}
-  Mọi mạch đều nhỏ, dưới $2^{11}$ ràng buộc và $2^{13}$ cổng. Ở kích thước đó, chi phí cố định chiếm ưu thế. Một lần tính mất khoảng 0.32 đến 0.38 s trên Groth16 và 0.08 đến 0.10 s trên UltraHonk, bất kể dùng phương pháp nào.
+  Mạch dưới $2^{11}$ ràng buộc và $2^{13}$ cổng, nên chi phí cố định của công cụ chiếm ưu thế: 0,32--0,38 s trên Groth16, 0,08--0,10 s trên UltraHonk.
 
-  \item \textbf{Độ sâu nghĩa là gì, và vì sao nó ít quan trọng hơn ở đây?}
-  Độ sâu là chuỗi phép nhân phụ thuộc nhau dài nhất. Chi phí SNARK theo kích thước mạch, và các phép đo của chúng tôi cho thấy độ sâu không dự đoán được thời gian chứng minh.
+  \item \textbf{Độ sâu nhân là gì, và vì sao ít quan trọng ở đây?}
+  Là số phép nhân nối tiếp dài nhất từ đầu vào đến đầu ra. Chi phí SNARK theo tổng số ràng buộc/cổng, không theo độ sâu; số đo của nhóm cho thấy độ sâu không dự đoán được thời gian chứng minh.
 
-  \item \textbf{Vì sao $f = 32$ bit?}
-  Ba mươi hai bit phân số cho độ phân giải khoảng $2^{-32}$, đủ cho cả hai mục tiêu, và trường số giữ được các tích. Balancer dùng $f = 64$ vì cần khoảng 18 chữ số đúng.
+  \item \textbf{Vì sao chọn $f = 32$?}
+  Độ phân giải $2^{-32}$ đủ cho cả hai mục tiêu ($2^{-20}$ tương ứng 12 bit sai số), và các tích trung gian vẫn nhỏ hơn $p \approx 2^{254}$. Balancer dùng $f = 64$ vì cần khoảng 18 chữ số đúng.
 
-  \item \textbf{Làm sao biết các mạch là đúng?}
-  Có ba cách. Thứ nhất, bộ thông dịch, Circom và Noir đồng ý trên cả 34 mạch kiểm thử. Thứ hai, mọi chứng minh đều được xác minh. Thứ ba, gợi ý bị gian lận đều bị từ chối. Sai số được đo so với các tham chiếu 60 chữ số. Giới hạn của chúng tôi là các lưới chỉ là kiểm thử, không phải chứng minh.
+  \item \textbf{Làm sao biết các mạch đúng?}
+  Ba kiểm tra: bộ thông dịch, Circom và Noir cho đầu ra giống hệt nhau trên 34/34 mạch; mọi proof kiểm tra hợp lệ; hint bị sửa (+1) đều bị từ chối. Sai số đo so với tham chiếu mpmath 60 chữ số. Hạn chế: lưới đầu vào là kiểm thử, không phải chứng minh.
 
-  \item \textbf{Thiết lập tin cậy là gì, và của các bạn có an toàn không?}
-  Groth16 cần các tham số công khai từ một nghi thức sinh khóa. Nếu ngẫu nhiên bí mật bị lộ, các chứng minh giả sẽ có thể xảy ra. Của chúng tôi lấy từ một tệp cục bộ, có một người đóng góp. Chúng \textbf{không} an toàn, và chỉ dùng để đo hiệu năng.
+  \item \textbf{Trusted setup là gì, của các bạn có an toàn không?}
+  Là nghi thức tạo tham số công khai cho Groth16 từ một bí mật ngẫu nhiên; lộ bí mật thì có thể tạo proof giả. Của nhóm là tệp Powers-of-Tau cục bộ, một người đóng góp: \textbf{không} an toàn, chỉ để đo hiệu năng.
 
-  \item \textbf{Vì sao bản chuyển Balancer có sai số $4.3 \times 10^{-10}$ ở tỉ lệ 20/80?}
-  Ở tỉ lệ 20/80, mã trên chuỗi đi theo đường lũy thừa tổng quát với một số hạng đệm $10^{-14}$, và nó cũng bị triệt tiêu. Dạng không triệt tiêu của chúng tôi đạt $2.31 \times 10^{-18}$ ở tỉ lệ đó.
+  \item \textbf{Triệt tiêu trong Balancer là gì và sửa thế nào?}
+  Trừ hai số gần bằng nhau làm mất chữ số có nghĩa: $1 - b^{w}$ với $b \approx 1$. Nhóm tính $u = A_{\text{in}}/(B_{\text{in}} + A_{\text{in}})$ trực tiếp và viết $1 - b^{w} = v\,H(v)$, chỉ còn phép nhân. Sai số giảm xuống $2{,}2 \cdot 10^{-18}$.
+
+  \item \textbf{Vì sao bản chuyển Balancer có sai số $4{,}3 \cdot 10^{-10}$ ở tỉ lệ 20/80?}
+  Ở 20/80, mã on-chain đi theo đường lũy thừa tổng quát có số hạng đệm $10^{-14}$, và cũng bị triệt tiêu. Dạng không triệt tiêu đạt $2{,}31 \cdot 10^{-18}$ ở tỉ lệ đó.
 
   \item \textbf{Làm tròn an toàn đã được chứng minh chưa?}
-  Chưa. Chúng tôi kiểm định nó trên 15126 giao dịch riêng, với 0 lần trả dư trong 2000 giao dịch. Một chứng minh cần một chặn trên mọi đầu vào, và đó là công việc trong tương lai.
+  Chưa. $\delta$ được chọn bằng 4 lần sai số lớn nhất trên 15126 giao dịch kiểm định, và cho 0 lần trả dư trên 2000 giao dịch thử. Chứng minh cần một cận sai số trên mọi đầu vào: công việc tương lai.
 
-  \item \textbf{Bước tiếp theo các bạn sẽ làm gì?}
-  Chứng minh các chặn sai số, ví dụ bằng số học khoảng hoặc Sollya. Áp dụng làm tròn an toàn cho Black-Scholes. Kiểm thử các mạch lớn hơn và bộ chứng minh GPU. Bổ sung các công thức DeFi như StableSwap.
+  \item \textbf{Tràn trường ở Uniswap là gì?}
+  TickMath nhân hai số Q128; tích tới $2^{256}$, lớn hơn $p \approx 2^{254}$, nên trong mạch bị lấy modulo $p$ và sai âm thầm. Nhóm thiết kế lại: 3979 so với 6699 ràng buộc (ít hơn 41\%), nhưng 9406 so với 6001 cổng (nhiều hơn 57\%).
 
-  \item \textbf{Điều này khác gì bài báo USENIX?}
-  Sridhar và cộng sự chỉ dùng Noir và Barretenberg, và tập trung vào độ sâu hằng số. Theo cách đọc của chúng tôi, họ không đo riêng $\sqrt{x}$ hay $\ln x$. Chúng tôi thêm các hàm đó và Groth16, và chúng tôi nghiên cứu tràn trường, triệt tiêu và hướng làm tròn cho DeFi.
-
-  \item \textbf{Vì sao số cổng UltraHonk vẫn khoảng 3000 ngay cả với mạch rất nhỏ?}
-  UltraHonk có chi phí cố định khoảng 2,800 cổng khi dùng kiểm tra miền giá trị.
+  \item \textbf{Vì sao UltraHonk có khoảng 3000 cổng ngay cả với mạch rất nhỏ?}
+  Khi mạch dùng range check, UltraHonk thêm khoảng 2800 cổng cố định cho bảng lookup. Gộp lô chia đều chi phí này: sigmoid 3464 $\to$ 244 cổng mỗi lần tính ở $B = 64$.
 
   \item \textbf{Biên Pareto là gì?}
-  Đó là tập các cấu hình mà bạn không thể giảm chi phí nếu không tăng sai số. Bộ tối ưu báo cáo tập này, nên người dùng có thể chọn.
+  Tập các cấu hình mà không cấu hình nào khác vừa rẻ hơn vừa chính xác hơn. Bộ tối ưu báo cáo tập này để người dùng chọn theo mục tiêu sai số.
 
-  \item \textbf{Có phải AI đã viết dự án này không?}
-  Hãy trả lời trung thực. Các công cụ AI (Claude Code) hỗ trợ tìm tài liệu, sinh mã cho bộ công cụ đo đạc, và biên tập ngôn ngữ. Nhóm đã xem xét thiết kế, xác minh mọi trích dẫn, và kiểm tra các con số, vốn là kết quả đầu ra của các script đã công bố. Phần cảm ơn trong bài báo có nêu điều này.
+  \item \textbf{Điều này khác gì bài báo USENIX?}
+  Bài báo chỉ dùng Noir/Barretenberg và tập trung vào độ sâu hằng số. Nhóm thêm Groth16, $\sqrt{x}$, $\ln x$, chọn phương pháp theo hệ, và xét ba lỗi mức công thức của DeFi: triệt tiêu, hướng làm tròn, tràn trường.
+
+  \item \textbf{Bước tiếp theo?}
+  Chứng minh các cận sai số (ví dụ bằng số học khoảng hoặc Sollya), áp dụng làm tròn an toàn cho Black--Scholes, thử mạch lớn hơn và prover GPU, thêm công thức như StableSwap.
+
+  \item \textbf{AI có viết dự án này không?}
+  Trả lời trung thực: công cụ AI (Claude Code) hỗ trợ tìm tài liệu, sinh mã cho bộ công cụ đo và biên tập ngôn ngữ. Nhóm xem xét thiết kế, xác minh mọi trích dẫn và kiểm tra các con số, vốn là đầu ra của các script đã công bố.
 \end{enumerate}
-
 \normalsize
 
+% =====================================================================
 \section*{Bảng thuật ngữ}
 \footnotesize
 \setlength{\parskip}{0.1em}
-
-Mỗi thuật ngữ một dòng. Hãy tra cứu bất cứ thứ gì bạn chưa nhận ra tại đây.
+Mỗi thuật ngữ một định nghĩa ngắn.
 
 \begin{multicols}{2}
-  \noindent\textbf{AMM} (bộ tạo lập thị trường tự động): Quỹ đặt giá bằng công thức, không có sổ lệnh.\par
-  \noindent\textbf{Balancer} (Balancer): Sàn DeFi mà các quỹ có thể giữ trọng số không đều, chẳng hạn 80/20.\par
-  \noindent\textbf{Black-Scholes} (Black-Scholes): Công thức cho giá hợp lý của quyền chọn. Nó dùng $\exp$, $\ln$, $\sqrt{\cdot}$ và $\Phi$.\par
-  \noindent\textbf{BN254} (BN254): Đường cong có trường vô hướng với $p \approx 2^{254}$ mà dự án sử dụng.\par
-  \noindent\textbf{Triệt tiêu} (cancellation): Mất chữ số khi trừ hai số gần bằng nhau.\par
-  \noindent\textbf{Circom} (Circom): Ngôn ngữ để viết mạch R1CS.\par
-  \noindent\textbf{Mạch} (circuit): Một phép tính viết dưới dạng cộng và nhân, để được chứng minh.\par
-  \noindent\textbf{Ràng buộc} (constraint): Một quy tắc mà mạch kiểm tra, chẳng hạn $a \times b = c$.\par
-  \noindent\textbf{CORE} (CORE): Bảng xếp hạng độc lập các hội nghị khoa học máy tính. A* là hạng cao nhất.\par
-  \noindent\textbf{Bậc} (degree) $d$: Lũy thừa cao nhất trong một đa thức. Bậc cao hơn uốn cong nhiều hơn.\par
-  \noindent\textbf{Bit sai số} (error bits): $\log_2$ của sai số theo đơn vị chữ số cuối. Càng nhỏ càng tốt.\par
-  \noindent\textbf{Trường số} (field): Tập các số nguyên modulo một số nguyên tố $p$. Kết quả quay vòng tại $p$.\par
-  \noindent\textbf{Số dấu phẩy cố định} (fixed point): Lưu một số thực dưới dạng số nguyên đã nhân với tỉ lệ.\par
-  \noindent\textbf{Cổng} (gate): Một bước trong mạch UltraHonk.\par
-  \noindent\textbf{Gauss--Legendre} (Gauss--Legendre): Phương pháp cầu phương tính tổng hàm tại vài điểm khéo léo.\par
-  \noindent\textbf{Groth16} (Groth16): Hệ chứng minh có chi phí được đo bằng ràng buộc R1CS.\par
-  \noindent\textbf{Bảo đảm sai số} (guaranteed error): Sai số lớn nhất mà mạch vẫn chấp nhận, là điều người kiểm tra có thể dựa vào.\par
-  \noindent\textbf{Gợi ý rồi kiểm tra} (hint-and-verify): Người chứng minh đưa ra đáp số, và mạch kiểm tra nó.\par
-  \noindent\textbf{Sai số trung thực} (honest error): Sai số mà một người chứng minh trung thực thực sự nhận được.\par
-  \noindent\textbf{Bảng tra cứu} (lookup table): Một danh sách giá trị cố định mà mạch có thể đối chiếu.\par
-  \noindent\textbf{Sai số hỗn hợp} (mixed error): Sai số tuyệt đối cho đầu ra nhỏ, sai số tương đối cho đầu ra lớn.\par
-  \noindent\textbf{Noir} (Noir): Ngôn ngữ lập trình để viết mạch UltraHonk.\par
-  \noindent\textbf{Tràn} (overflow): Kết quả lớn hơn trường, và quay vòng thành một giá trị sai.\par
-  \noindent\textbf{Padé} (Padé): Phép xấp xỉ dưới dạng tỉ số của hai đa thức nhỏ.\par
-  \noindent\textbf{Biên Pareto} (Pareto frontier): Tập các cấu hình mà không có lựa chọn nào rẻ hơn và chính xác hơn.\par
-  \noindent\textbf{Phi} (Phi): Hàm phân phối chuẩn tích lũy, một đường cong hình chữ S cho xác suất.\par
-  \noindent\textbf{Đa thức từng khúc} (piecewise polynomial): Hàm dùng một đa thức ngắn khác nhau trên mỗi đoạn.\par
-  \noindent\textbf{PLONK} (PLONK): Hệ chứng minh dùng cổng và bảng tra cứu, là họ mà UltraHonk thuộc về.\par
-  \noindent\textbf{Đa thức} (polynomial): Tổng các lũy thừa của $x$ với hệ số hằng, được xây dựng từ $+$ và $\times$.\par
-  \noindent\textbf{Người chứng minh} (prover): Bên tạo chứng minh và biết các đầu vào bí mật.\par
-  \noindent\textbf{Nút cầu phương} (quadrature nodes): Các điểm lấy mẫu cố định của Gauss--Legendre. Nhiều nút hơn cho sai số được bảo đảm nhỏ hơn.\par
-  \noindent\textbf{R1CS} (R1CS): Định dạng chuẩn cho ràng buộc, được Groth16 sử dụng.\par
-  \noindent\textbf{Kiểm tra miền giá trị} (range check): Chứng minh một số nằm trong khoảng, chẳng hạn $0 \le a < 2^{n}$.\par
-  \noindent\textbf{Thu hẹp miền} (range reduction): Viết đầu vào khó thành một phần lớn dễ tính cộng với một phần dư nhỏ.\par
-  \noindent\textbf{Tái lập} (reproduce): Chạy cùng phương pháp và kiểm tra xem bạn có nhận được cùng kết quả không.\par
-  \noindent\textbf{Tỉ lệ $f$} (scale $f$): Số chữ số nhị phân sau dấu chấm. Ở đây $f = 32$.\par
-  \noindent\textbf{Bit đoạn $s$} (segment bits $s$): Có $2^{s}$ đoạn, được đánh chỉ số bằng $s$ bit cao nhất của đầu vào.\par
-  \noindent\textbf{Hợp đồng thông minh} (smart contract): Chương trình trên blockchain tự động chạy theo quy tắc của nó.\par
-  \noindent\textbf{SNARK} (SNARK): Chứng minh ngắn, kiểm tra nhanh. Groth16 và UltraHonk đều là SNARK.\par
-  \noindent\textbf{Token} (token): Một đơn vị kỹ thuật số được ghi trên blockchain.\par
-  \noindent\textbf{Cắt cụt} (truncation): Bỏ các chữ số thấp nhất của một số, tức là phép chia lấy phần nguyên cho $2^{s}$.\par
-  \noindent\textbf{Thiết lập tin cậy (ptau)} (trusted setup): Tham số công khai từ một nghi thức sinh khóa, cần cho Groth16. Tệp của chúng tôi chỉ dùng cho đo hiệu năng.\par
-  \noindent\textbf{UltraHonk} (UltraHonk): Hệ chứng minh trong Barretenberg, có chi phí đo bằng cổng.\par
-  \noindent\textbf{Uniswap tick} (Uniswap tick): Một bước trên lưới giá cố định. Uniswap v3 ánh xạ tick sang giá căn bậc hai.\par
-  \noindent\textbf{Người kiểm tra} (verifier): Bên kiểm tra chứng minh mà không thấy các bí mật.\par
-  \noindent\textbf{Nhân chứng} (witness): Toàn bộ danh sách giá trị trong mạch, kể cả các gợi ý của người chứng minh.\par
-  \noindent\textbf{ZKP} (ZKP): Chứng minh không tiết lộ kiến thức: thuyết phục ai đó rằng một phát biểu là đúng mà không tiết lộ vì sao.\par
+  \noindent\textbf{AMM} (automated market maker): hợp đồng giữ quỹ hai token và tính giá hoán đổi bằng công thức, ví dụ $x \cdot y = k$.\par
+  \noindent\textbf{Artifact}: mã nguồn và script tác giả công bố kèm bài báo để người khác chạy lại.\par
+  \noindent\textbf{Balancer}: AMM cho phép trọng số không đều; công thức hoán đổi có lũy thừa $b^{w}$.\par
+  \noindent\textbf{Black--Scholes}: công thức giá quyền chọn, dùng $\exp$, $\ln$, $\sqrt{\cdot}$, $\Phi$.\par
+  \noindent\textbf{BN254}: đường cong elliptic có trường vô hướng với $p \approx 2^{254}$.\par
+  \noindent\textbf{Bit sai số} (error bits): $\log_2(\max(1, e \cdot 2^{f}))$; số bit cuối có thể sai.\par
+  \noindent\textbf{Circom}: ngôn ngữ viết mạch R1CS cho Groth16.\par
+  \noindent\textbf{Constraint} (ràng buộc): phương trình witness phải thỏa; trong R1CS có dạng $a \cdot b = c$.\par
+  \noindent\textbf{Cổng} (gate): phương trình nhỏ trong hệ PLONK-ish; đơn vị chi phí của UltraHonk.\par
+  \noindent\textbf{CORE A*}: hạng cao nhất trong bảng xếp hạng hội nghị CORE.\par
+  \noindent\textbf{Cắt cụt} (truncation): chia lấy phần nguyên cho $2^{k}$ để đưa tích về thang $2^{f}$; cần range check số dư.\par
+  \noindent\textbf{DeFi}: dịch vụ tài chính chạy bằng hợp đồng thông minh trên blockchain, không qua trung gian.\par
+  \noindent\textbf{Đa thức từng khúc} (PWP): $2^{s}$ khúc, mỗi khúc một đa thức bậc $d$.\par
+  \noindent\textbf{Độ sâu nhân} (multiplicative depth): số phép nhân nối tiếp dài nhất.\par
+  \noindent\textbf{Fixed point} (dấu phẩy cố định): $X = \operatorname{round}(x \cdot 2^{f})$.\par
+  \noindent\textbf{Gauss--Legendre}: $\int_{-1}^{1} g \approx \sum w_i g(t_i)$ với $n$ nút cố định; đúng cho đa thức bậc $\le 2n-1$.\par
+  \noindent\textbf{Groth16}: zk-SNARK trên R1CS; proof 3 phần tử nhóm; cần trusted setup cho từng mạch.\par
+  \noindent\textbf{Hint-and-verify}: prover đưa đáp án vào witness; mạch kiểm tra bằng nhân và range check.\par
+  \noindent\textbf{Horner}: $c_0 + u(c_1 + u(c_2 + \dots))$; $d$ phép nhân cho bậc $d$.\par
+  \noindent\textbf{IR}: biểu diễn trung gian; mô tả phương pháp một lần, sinh ra mọi mạch.\par
+  \noindent\textbf{Lookup}: chứng minh một giá trị thuộc một bảng cố định; dùng cho range check trong UltraHonk.\par
+  \noindent\textbf{Mạch số học} (arithmetic circuit): phép tính biểu diễn bằng cộng và nhân trên $\Fp$.\par
+  \noindent\textbf{Noir}: ngôn ngữ viết mạch, chứng minh bằng UltraHonk (Barretenberg).\par
+  \noindent\textbf{One-hot selector}: vector $2^{s}$ phần tử, đúng một phần tử bằng 1; chọn khúc trong R1CS.\par
+  \noindent\textbf{Padé}: $f \approx P/Q$, tỉ số hai đa thức; phép chia làm bằng hint-and-verify.\par
+  \noindent\textbf{Pareto frontier}: các cấu hình không bị cấu hình nào vừa rẻ hơn vừa chính xác hơn.\par
+  \noindent\textbf{$\Phi$}: hàm phân phối chuẩn tích lũy.\par
+  \noindent\textbf{PLONK-ish}: họ hệ chứng minh dùng cổng tùy biến và lookup; UltraHonk thuộc họ này.\par
+  \noindent\textbf{Proof}: chuỗi byte ngắn verifier kiểm tra bằng khóa kiểm tra.\par
+  \noindent\textbf{Prover / Verifier}: bên tạo proof từ witness / bên kiểm tra proof, không thấy witness.\par
+  \noindent\textbf{Q128, Q64.96}: số dấu phẩy cố định có 128 / 96 bit phân số.\par
+  \noindent\textbf{R1CS}: hệ ràng buộc dạng $a \cdot b = c$ với $a, b, c$ tuyến tính.\par
+  \noindent\textbf{Range check}: chứng minh $0 \le r < 2^{n}$; khoảng $n$ ràng buộc trong R1CS.\par
+  \noindent\textbf{Range reduction}: $e^{x} = 2^{k} e^{r}$, $\ln x = e \ln 2 + \ln m$.\par
+  \noindent\textbf{Rollup}: xử lý nhiều giao dịch ngoài chuỗi, đăng một proof lên chuỗi chính.\par
+  \noindent\textbf{Sai số bảo đảm / trung thực}: sai số xấu nhất mạch chấp nhận / sai số khi prover làm đúng.\par
+  \noindent\textbf{Sai số hỗn hợp}: $|\hat y - y| / \max(1, |y|)$.\par
+  \noindent\textbf{Smart contract}: chương trình lưu trên blockchain, mọi node chạy tất định.\par
+  \noindent\textbf{Tái lập} (reproduction): chạy lại thí nghiệm, so sánh với số công bố.\par
+  \noindent\textbf{Tràn trường} (field overflow): giá trị thật vượt $p$ nên bị lấy modulo $p$.\par
+  \noindent\textbf{Trả dư} (overpayment): quỹ trả nhiều hơn giá trị đúng của công thức.\par
+  \noindent\textbf{Triệt tiêu} (cancellation): mất chữ số có nghĩa khi trừ hai số gần bằng nhau.\par
+  \noindent\textbf{Trường hữu hạn $\Fp$}: số nguyên modulo số nguyên tố $p$, có cộng và nhân.\par
+  \noindent\textbf{Trusted setup}: nghi thức tạo tham số Groth16 từ bí mật ngẫu nhiên phải hủy.\par
+  \noindent\textbf{UltraHonk}: zk-SNARK PLONK-ish trong Barretenberg; proof khoảng 14,6 KB.\par
+  \noindent\textbf{Uniswap tick}: chỉ số $t$ trên lưới giá; giá căn bậc hai là $\sqrt{1{,}0001^{t}}$.\par
+  \noindent\textbf{Witness}: mọi giá trị bí mật và trung gian thỏa các ràng buộc, kể cả hint.\par
+  \noindent\textbf{ZKP}: giao thức chứng minh mệnh đề đúng mà không tiết lộ thêm thông tin.\par
+  \noindent\textbf{zk-SNARK}: ZKP có proof ngắn, kiểm tra nhanh, không tương tác.\par
 \end{multicols}
 \normalsize
 
+% =====================================================================
 \clearpage
 \section*{Bảng tóm tắt một trang}
-\small
-\begin{keybox}
+\footnotesize
+\begin{keybox}[Đọc ngay trước khi trình bày]
 \textbf{Tiêu chí.} Đọc $\checkmark$ \quad Tái lập $\checkmark$ \quad Đo $\checkmark$ \quad Cải tiến $\checkmark$
 
-\medskip
-\textbf{Câu hỏi nghiên cứu.} Với các hàm không đa thức có điểm cố định trong DeFi, bảng tra cứu, đa thức từng khúc, thu hẹp miền, Padé và GL đánh đổi sai số lấy chi phí như thế nào trên Groth16 và UltraHonk, và lựa chọn tốt nhất có phụ thuộc vào hệ chứng minh không?
+\smallskip
+\textbf{Câu hỏi nghiên cứu.} Với các hàm phi đa thức dạng dấu phẩy cố định trong DeFi, bảng tra, PWP, thu hẹp miền, Padé và GL đánh đổi sai số lấy chi phí thế nào trên Groth16 và UltraHonk, và lựa chọn tốt nhất có phụ thuộc hệ chứng minh không?
 
-\medskip
+\smallskip
+\textbf{Khái niệm cốt lõi (một dòng mỗi ý)}
+\begin{itemize}[itemsep=0pt, topsep=0pt]
+  \item Mạch = cộng và nhân trên $\Fp$, $p \approx 2^{254}$; chi phí = số ràng buộc (R1CS: $a \cdot b = c$) hoặc số cổng (UltraHonk).
+  \item Chia, căn, so sánh: hint-and-verify. Ví dụ $\lfloor\sqrt7\rfloor = 2$ vì $4 \le 7 < 9$.
+  \item Fixed point $X = \operatorname{round}(x \cdot 2^{f})$; mỗi phép nhân cần cắt cụt + range check. $2^{-20}$ ở $f = 32$ = 12 bit sai số.
+  \item Range check: $\approx 1$ ràng buộc/bit trong R1CS; lookup trong UltraHonk (khoảng 2800 cổng cố định).
+  \item RR: $e^{x} = 2^{k} e^{r}$, $r \in [-\tfrac12, \tfrac12)$. GL: kiểm tra $|L(\hat y) - r| \le \tau$; bảo đảm $\approx \tau + q$.
+\end{itemize}
+
+\smallskip
 \textbf{Các con số cần nhớ}
 \begin{enumerate}[itemsep=0pt, topsep=0pt]
-  \item 34/34 mạch kiểm thử cho đầu ra giống nhau trong cả ba công cụ. Mọi chứng minh đều được xác minh.
-  \item Mục tiêu $2^{-20}$ tương đương 12 bit sai số (mục tiêu nghiêm ngặt).
-  \item Đa thức từng khúc cho hàm mũ: 421 ràng buộc R1CS, 3753 cổng ($s=6$, $d=4$).
-  \item Bảng tra $s=8$ và đa thức toàn cục $d=8$ không đạt cả hai mục tiêu (26--35.5 và 29--48 bit sai số).
-  \item Thời gian chứng minh được tái lập: nhanh hơn \textbf{6--32\%} trên máy tính của chúng tôi.
-  \item GL với 8 nút ở 32 bit: \textbf{3.5 bit} được bảo đảm (trung thực: 0 bit).
-  \item UltraHonk: ít hơn \textbf{13--31\%} cổng so với Padé trong 3 trên 4 trường hợp (một trường hợp nhiều hơn 3\%); \textbf{ít hơn 1.8--3.2 lần} so với GL.
-  \item Groth16: ít hơn \textbf{1.8--2.9 lần} ràng buộc so với Padé và GL.
-  \item Thiết lập tốt nhất khác nhau theo hệ trong \textbf{10 trên 12} trường hợp. Chọn sai hệ có thể tốn tới \textbf{+101\%}.
-  \item Balancer: $2.2\times10^{-12}$ (trực tiếp), $7.3\times10^{-15}$ (bản chuyển trên chuỗi), $2.2\times10^{-18}$ (không triệt tiêu).
-  \item Làm tròn an toàn: \textbf{0 lần trả dư} trong 2000 giao dịch (đã kiểm định, chưa chứng minh).
-  \item Uniswap: 3979 so với 6699 R1CS, \textbf{ít hơn 41\%}; nhưng nhiều hơn 57\% cổng trên UltraHonk.
-  \item Gộp lô 64: cổng sigmoid mỗi lần tính $3464 \to 244$.
+  \item 34/34 mạch giống hệt nhau trên ba công cụ; mọi proof hợp lệ; hint sửa $+1$ bị từ chối.
+  \item PWP hàm mũ $(s{=}6, d{=}4)$: 421 ràng buộc, 3753 cổng. Căn bậc hai hint: 221 ràng buộc, chính xác tuyệt đối.
+  \item Bảng tra $s = 8$ (26--35,5 bit) và đa thức toàn cục $d = 8$ (29--48 bit) không đạt mục tiêu.
+  \item Tái lập: thời gian nhanh hơn \textbf{6--32\%}; thứ tự ở 16 bit giữ nguyên; bảng tra 32 bit chậm hơn thì không tái lập.
+  \item GL: trung thực 0 bit; bảo đảm 3,5 bit ($n = 8$, 32 bit), 19,3 bit ($n = 4$, 32 bit); 4,5--7,6 bit trong thiết lập chính.
+  \item Groth16: ít hơn \textbf{1,8--2,9 lần} ràng buộc so với Padé/GL (848, 1405 so với 481).
+  \item UltraHonk: ít hơn \textbf{13--31\%} cổng so với Padé ở 3/4 trường hợp (1 trường hợp +2,6\%); ít hơn \textbf{1,8--3,2 lần} so với GL.
+  \item Cấu hình tốt nhất khác nhau ở \textbf{10/12} trường hợp; dùng nhầm tới \textbf{+101\%}.
+  \item Balancer: $2{,}2 \cdot 10^{-12}$ (trực tiếp), $7{,}3 \cdot 10^{-15}$ (bản chuyển on-chain), $2{,}2 \cdot 10^{-18}$ (không triệt tiêu).
+  \item Làm tròn an toàn ($\delta \approx 10^{-15}$): \textbf{0 lần trả dư}/2000 (đã kiểm định, chưa chứng minh).
+  \item Uniswap: 3979 so với 6699 ràng buộc (\textbf{$-41\%$}); 9406 so với 6001 cổng ($+57\%$).
+  \item Gộp lô 64: sigmoid $3464 \to 244$ cổng mỗi lần tính.
+  \item Black--Scholes: $1{,}59 \cdot 10^{-13}$ của $S$; bảng tra/logistic sai 1--2\%.
 \end{enumerate}
 
-\medskip
-\textbf{3 thông điệp rút ra}
+\smallskip
+\textbf{3 thông điệp}
 \begin{enumerate}[itemsep=0pt, topsep=0pt]
-  \item \textbf{Không có phép xấp xỉ đơn lẻ nào thắng.} Hãy chọn theo từng hàm, theo từng mục tiêu sai số, và theo từng hệ chứng minh.
-  \item \textbf{Với DeFi, công thức quan trọng ngang với phép xấp xỉ.} Hãy để ý triệt tiêu, hướng làm tròn và tràn trường.
-  \item \textbf{Hãy tin tưởng, nhưng vẫn kiểm tra.} Kiểm tra chéo mọi mạch, và kiểm thử rằng các gợi ý bị gian lận đều bị từ chối.
+  \item \textbf{Không có phép xấp xỉ nào thắng tuyệt đối}: chọn theo hàm, mục tiêu sai số và hệ chứng minh.
+  \item \textbf{Trong DeFi, công thức quan trọng ngang phép xấp xỉ}: triệt tiêu, hướng làm tròn, tràn trường.
+  \item \textbf{Báo cáo sai số bảo đảm, và kiểm tra mọi hint}: kiểm tra chéo và thử gian lận.
 \end{enumerate}
 \end{keybox}
 \normalsize
 
+% =====================================================================
 \clearpage
 \section*{Đáp án cho các câu tự kiểm tra}
 \small
-\textbf{Cấp độ 0.}
+\textbf{Mục 2 (ZKP).}
 \begin{enumerate}
-  \item Vì tiền được di chuyển. Một sai số làm tròn có lợi cho người giao dịch có thể bị lặp lại và khai thác, và cộng dồn thành thua lỗ cho quỹ.
-  \item Người chứng minh là người biết lời giải, tức là bạn. Người kiểm tra chỉ cần biết rằng phát biểu là đúng. Người kiểm tra không biết gì về lời giải.
-  \item Nó quay vòng thành một giá trị nhỏ, trông sai. Máy tính không báo lỗi, nên kết quả sai một cách âm thầm.
+  \item Đầy đủ: mệnh đề đúng thì prover trung thực luôn được chấp nhận. Đúng đắn: mệnh đề sai thì prover gian lận gần như không thể được chấp nhận. Không tiết lộ: verifier không học được gì về witness.
+  \item Đầu vào công khai: $y = 28$. Witness: $x = 5$, $t = 25$.
+  \item Không. Verifier chỉ kiểm tra proof bằng khóa kiểm tra.
 \end{enumerate}
 
-\textbf{Bài toán cốt lõi.}
+\textbf{Mục 3 (trường hữu hạn, mạch).}
 \begin{enumerate}
-  \item Kỹ thuật 1: bảng tra cứu. Kỹ thuật 2: đa thức từng khúc. Kỹ thuật 3: thu hẹp miền. Kỹ thuật 4: gợi ý rồi kiểm tra.
-  \item Nó tách đầu vào thành một phần lớn dễ tính, $k \ln 2$, và một phần dư nhỏ $r$. Sau đó $e^{x} = 2^{k} e^{r}$. Chỉ phần dư nhỏ cần một đa thức, và $2^{k}$ rẻ để tính từ các bit của $k$.
-  \item Mạch chỉ kiểm tra $Y^{2} \le X < (Y+1)^{2}$, cần ít ràng buộc. Phép kiểm tra chỉ chấp nhận phần nguyên đúng, nên kết quả là chính xác tuyệt đối. Một đa thức không thể chính xác tuyệt đối cho căn bậc hai gần 0.
-  \item Groth16 (R1CS). Nó tính một ràng buộc cho mỗi bit của kiểm tra miền giá trị. UltraHonk dùng bảng tra cứu cho kiểm tra miền giá trị, và việc này rẻ.
+  \item $6 \cdot 5 = 30 \equiv 13 \pmod{17}$. Giá trị thật 30 lớn hơn $p = 17$ nên bị lấy modulo, cho kết quả khác mà không báo lỗi.
+  \item Một ràng buộc nhân ($t = x \cdot x$); phép cộng hằng là tuyến tính.
+  \item Prover đưa $y = 3$; mạch kiểm tra $3^{2} = 9 \le 10$ và $4^{2} = 16 > 10$.
+  \item Trong R1CS phải tách 32 bit, mỗi bit một ràng buộc $b_i(b_i - 1) = 0$; UltraHonk dùng lookup, chi phí mỗi bit nhỏ hơn nhiều.
 \end{enumerate}
 
-\textbf{Bài báo.}
+\textbf{Mục 4 (fixed point).}
 \begin{enumerate}
-  \item CORE A* là hạng cao nhất trong bảng xếp hạng CORE các hội nghị khoa học máy tính.
-  \item Mạch kiểm tra rằng diện tích dưới $1/t$ từ $1$ đến $y$ bằng $x$, bằng cách dùng vài điểm mẫu có trọng số thay vì cả đường cong. Giống như đo vài dải dưới một bức tường cong rồi cộng chúng lại.
-  \item Bất kỳ hai trong số: thời gian chứng minh, độ chính xác GL, độ sâu hằng số, tốc độ trên miền nhỏ, sai số ở 64 bit trở lên, sai số DeFi.
+  \item $0{,}5 \cdot 256 = 128$.
+  \item Tích hai số thang $2^{f}$ có thang $2^{2f}$, nên phải chia $2^{f}$. Trong mạch, đó là phép chia số nguyên: hint thương và dư, một ràng buộc và một range check $f$ bit cho số dư.
+  \item $\log_2(2^{-24} \cdot 2^{32}) = 8$ bit.
 \end{enumerate}
 
-\textbf{Tái lập.}
+\textbf{Mục 5 (phương pháp).}
 \begin{enumerate}
-  \item Lộ trình A chạy bộ mã của chính tác giả. Lộ trình B xây dựng lại các phương pháp trong công cụ của chúng tôi.
-  \item Khẳng định về bảng tra 32 bit chậm hơn. Bài báo đưa ra 1.46--1.48 ms, và các lần chạy của chúng tôi cho 1.00--1.07 ms.
-  \item Sai số trung thực là điều người chứng minh trung thực nhận được (0 bit). Sai số được bảo đảm là sai số lớn nhất mà mạch vẫn chấp nhận. Giống như một giáo viên chấp nhận mọi đáp số trong phạm vi 1 điểm.
+  \item Bước $32/256 = 0{,}125$, nửa bước $0{,}0625$, độ dốc lớn nhất $0{,}25$: sai số $\approx 0{,}0156 \approx 1{,}6 \cdot 10^{-2}$.
+  \item $2/\ln 2 = 2{,}885$, nên $k = 3$; $r = 2 - 3 \cdot 0{,}693147 = -0{,}0794$; $e^{2} = 8 \cdot e^{-0{,}0794} \approx 8 \cdot 0{,}92363 = 7{,}389$.
+  \item Bằng hint-and-verify: prover đưa thương, mạch kiểm tra $\text{thương} \cdot Q + \text{dư} = P$ và range check số dư.
+  \item Mạch chấp nhận mọi $\hat y$ có $|L(\hat y) - r| \le \tau$, và $L$ lệch $\ln$ tối đa $q$. Prover gian lận có thể chọn $\hat y$ lệch tới khoảng $\tau + q$ (tương đối), tức 4,5--7,6 bit.
 \end{enumerate}
 
-\textbf{Các phát hiện.}
+\textbf{Mục 8 (tái lập).}
 \begin{enumerate}
-  \item Vì bảng 256 mục quá thô. Sai số của nó cao hơn xa mục tiêu, vì một bước của bảng quá rộng so với đường cong.
-  \item Các kiểm tra miền giá trị được làm từng bit trên Groth16, và mỗi bit tốn một ràng buộc. Phương pháp chia-và-lấy-dư vì thế cần nhiều ràng buộc hơn hẳn.
-  \item Triệt tiêu là việc mất chữ số khi trừ hai số gần bằng nhau.
-  \item Tối đa khoảng gấp đôi chi phí. Ví dụ, dùng lựa chọn của UltraHonk cho hàm mũ trên Groth16 làm tốn thêm 101\% ràng buộc.
+  \item Lộ trình A: chạy artifact của tác giả. Lộ trình B: tự cài đặt lại các phương pháp (E6).
+  \item Bảng tra 32 bit chậm hơn: bài báo 1,46--1,48 ms, nhóm đo 1,00--1,07 ms.
+  \item Với 4 nút, sai số cầu phương $q$ lớn so với độ phân giải $2^{-32}$, nên $\tau + q$ chiếm nhiều bit cuối. Bảo đảm chỉ khoảng 4 bit khi số nút tăng theo $f$ (8 nút ở 32 bit cho 3,5 bit).
 \end{enumerate}
 
-\textbf{Cải tiến.}
+\textbf{Mục 10 (phát hiện).}
 \begin{enumerate}
-  \item Đó là tỉ số ràng buộc R1CS cho hàm mũ ở $2^{-20}$ trên Groth16 (Circom), so với Padé và GL. Con số 1.8 là của Padé, còn 2.9 là của GL.
-  \item Nó trừ hai số gần 1, nên mất chữ số. Dạng không triệt tiêu tránh phép trừ đó.
-  \item Trong R1CS, bảng hệ số là một bộ chọn one-hot dùng chung, nên rẻ. Trên UltraHonk, mỗi cột hệ số là một mảng ROM mà mỗi lần đọc tốn cổng, nên cùng bảng đó tốn nhiều hơn.
+  \item Sai số $\approx$ độ dốc $\times$ nửa bước $= 1{,}6 \cdot 10^{-2}$, tức khoảng 26 bit, vượt 12 bit cho phép.
+  \item Các hint phép chia cần range check số dư; trong R1CS mỗi bit tốn một ràng buộc.
+  \item Mất chữ số có nghĩa khi trừ hai số gần bằng nhau: $1{,}000001 - 1{,}000000 = 0{,}000001$ mất 6 chữ số có nghĩa.
+  \item Tới khoảng gấp đôi: lựa chọn của UltraHonk cho PWP hàm mũ dùng trên Groth16 tốn thêm 101\%.
 \end{enumerate}
 
-\textbf{10 slide.}
+\textbf{Mục 11 (cải tiến).}
 \begin{enumerate}
-  \item Slide 3 hiển thị các khẳng định của bài báo, và slide 6 hiển thị những gì đã tái lập.
-  \item Slide 7 nói rằng phương pháp tốt nhất phụ thuộc vào hệ chứng minh. Trên Groth16 chúng tôi cần ít hơn 1.8 đến 2.9 lần ràng buộc, và trên UltraHonk ít hơn tới 31 phần trăm cổng so với Padé trong ba trên bốn trường hợp.
+  \item Tỉ số ràng buộc R1CS của Padé (848) và GL (1405) so với mạch lai RR+PWP (481), hàm mũ ở $2^{-20}$, trên Groth16. 1,8 là Padé, 2,9 là GL.
+  \item $1 - b^{w}$ trừ hai số gần 1 nên mất chữ số. $v\,H(v)$ chỉ gồm phép nhân của các đại lượng giữ được sai số tương đối, với $u$ tính trực tiếp bằng một phép chia.
+  \item Mạch dùng bảng hệ số $256 \times 9$. Trong R1CS, bộ chọn one-hot dùng chung cho mọi cột, nên rẻ; trong UltraHonk mỗi cột là mảng ROM tốn cổng, nên đắt.
+\end{enumerate}
+
+\textbf{Mục 13 (slide).}
+\begin{enumerate}
+  \item Slide 7 (Kết quả tái lập). Biểu đồ so sánh thời gian chứng minh $\sigma(x)$ mỗi lần gọi: số trong bài báo (xám) và số nhóm đo bằng mã của tác giả (xanh), ở 16 và 32 bit, cho bảng tra, Taylor, Padé, GL.
+  \item Range check tốn 1 ràng buộc mỗi bit trong R1CS nhưng dùng lookup trong UltraHonk; bảng hệ số rẻ trong R1CS nhưng tốn cổng trong UltraHonk. Vì vậy cấu hình tốt nhất khác nhau ở 10/12 trường hợp.
 \end{enumerate}
 
 \end{document}

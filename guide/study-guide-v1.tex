@@ -1,0 +1,841 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{multicol}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex plus .1ex}
+\titlespacing*{\subsection}{0pt}{1.1ex plus .2ex}{0.4ex plus .1ex}
+\titlespacing*{\subsubsection}{0pt}{0.9ex plus .2ex}{0.3ex plus .1ex}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=0.1em,topsep=0.2em}
+\sloppy
+
+\newtcolorbox{optbox}{breakable, colback=gray!8, colframe=gray!60, fonttitle=\bfseries,
+  title={Optional detail (skip if you like)}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
+\newtcolorbox{saybox}{breakable, colback=blue!4, colframe=blue!55!black, fonttitle=\bfseries,
+  title={What to say}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
+\newtcolorbox{analogybox}{breakable, colback=green!5, colframe=green!45!black, fonttitle=\bfseries,
+  title={Analogy}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
+\newtcolorbox{keybox}{breakable, colback=yellow!12, colframe=orange!70!black, fonttitle=\bfseries,
+  title={Key idea}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
+\newtcolorbox{checkbox}{breakable, colback=red!3, colframe=red!50!black, fonttitle=\bfseries,
+  title={Self-check}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
+\newtcolorbox{vibox}{breakable, colback=teal!5, colframe=teal!60!black, fonttitle=\bfseries,
+  title={Vietnamese summary}, left=6pt, right=6pt, top=2pt, bottom=2pt, boxsep=3pt, before skip=5pt, after skip=5pt}
+
+\newcommand{\say}[1]{\begin{saybox}#1\end{saybox}}
+
+\title{\textbf{Study Guide: Approximating Non-Polynomial Functions in\\Zero-Knowledge Circuits for DeFi}\\[0.4em]
+\large A beginner-friendly guide for the NT547 course project}
+\author{Duong Phuoc Thinh (23521497) \and Cao Trinh Thinh (23521493)\\ \small Supervisor: Tran Tuan Dung}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{keybox}
+\textbf{Time budget: about 2 hours.}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Part & Time \\
+\midrule
+0. How to use this guide & 5 min \\
+1. Level 0: the world in plain words & 20 min \\
+2. The core problem and the four tricks & 15 min \\
+3. The paper we reproduced & 8 min \\
+4. What reproduction means and what we found & 12 min \\
+5. What we built & 5 min \\
+6. Five findings, with ``what to say'' & 15 min \\
+7. Our improvements, in one page & 12 min \\
+8. Honest limitations & 5 min \\
+9. The 10 slides, one by one & 10 min \\
+10. Defence Q\&A drill & 13 min \\
+\midrule
+Total & 120 min \\
+\bottomrule
+\end{tabular}
+
+\end{keybox}
+
+\section*{0. How to use this guide}
+You have a lot to learn in a short time. Read in this order:
+
+\begin{enumerate}
+  \item \textbf{This guide.} It explains every idea you need, from zero. It follows the course rubric: \emph{read} a CORE-ranked paper, \emph{reproduce} part of it, \emph{measure} the results, and \emph{improve} or extend the work.
+  \item \textbf{The 10 slides with speaker notes} in \texttt{slides/slides-notes.pdf}. The notes repeat the key points in the words you will use when you present.
+  \item \textbf{The cheat sheet} (last page before the answers). Read it just before you present.
+\end{enumerate}
+
+You do \textbf{not} need to read the research paper. Everything you need to present the project is here. The written deliverable is the report, \texttt{report/main.pdf}.
+
+Grey boxes marked ``Optional detail'' hold formulas. Skip them on a first read. Green boxes give an everyday comparison. Blue boxes give a sentence you can say out loud. The numbers are the project's measured results, and they are exact as written.
+
+\section{Level 0: the world in plain words}\label{sec:level0}
+\textit{Time: 20 minutes.}
+
+\subsection{A blockchain is a shared notebook}
+Imagine a notebook that many people hold copies of. Each new page is linked to the page before it, and everyone checks each new entry. If one person secretly changes an old entry, the copies no longer match, and the others notice. Nobody has to be trusted to keep the notebook honest. The rules do that job.
+
+That is a blockchain. It is a shared record that nobody can quietly edit.
+
+\subsection{Tokens and smart contracts}
+A \textbf{token} is a digital unit recorded in that notebook, such as a coin or a share of a pool.
+
+A \textbf{smart contract} is a program stored in the notebook. It runs automatically when someone sends it the right input.
+
+\begin{analogybox}
+A smart contract is a vending machine. You put in the right coins and press B4. The machine gives you the snack. No clerk is involved, and the rules are the same for everyone.
+\end{analogybox}
+
+\subsection{DeFi, swaps and the automated market maker}
+\textbf{Decentralized finance (DeFi)} means financial services run by smart contracts instead of banks or brokers. The most common DeFi action is a \textbf{swap}: you give one token and receive another.
+
+A swap needs a price. A \textbf{pool} holds two kinds of tokens, and a \textbf{formula} sets the price. This is an \textbf{automated market maker (AMM)}. No human sets the price, and there is no order book.
+
+Here is a tiny example in the style of Uniswap.
+
+\begin{itemize}
+  \item The pool holds 100 token A and 100 token B.
+  \item A trader puts in 10 token A. The pool now holds 110 token A.
+  \item The pool must still hold the same ``product'' of its two balances, so it keeps about 90.9 token B.
+  \item The trader therefore receives about $100 - 90.9 = 9.1$ token B.
+\end{itemize}
+
+The trader gave 10 A and got 9.1 B, because each extra unit of A makes A cheaper. This is how the price moves with the trade size.
+
+\begin{optbox}
+For this pool, the rule is $x \cdot y = k$, where $x$ and $y$ are the two balances. Here $k = 100 \cdot 100 = 10{,}000$, so the new B balance is $10{,}000 / 110 \approx 90.9$. Uniswap v3 uses a more complex formula. Balancer lets a pool hold uneven weights, such as 80\% of one token and 20\% of the other. Its formula needs a power $x^{w}$, where $w$ is the weight. Powers like this are the reason the project needs $\exp$ and $\ln$ (see section~\ref{sec:tricks}).
+\end{optbox}
+
+\subsection{Why the arithmetic must be exact}
+Money moves in DeFi. A tiny error in a formula is not a harmless rounding error. It is a possible loss.
+
+Suppose a pool rounds the amount it pays out up instead of down. Each trade gives the trader a fraction of a cent too much. A bot that repeats the trade a million times collects the whole difference. This is called an \textbf{overpayment}, and it is why the rounding direction is part of the design.
+
+\begin{keybox}
+Two rules follow. First, the approximation must be accurate. Second, every rounding must favour the pool, so the trader can never gain by exploiting it.
+\end{keybox}
+
+\subsection{What a zero-knowledge proof is}
+A \textbf{zero-knowledge proof (ZKP)} lets one person (the \textbf{prover}) convince another (the \textbf{verifier}) that a statement is true, without revealing why it is true.
+
+\begin{analogybox}
+Suppose you solved a hard Sudoku, and your friend wants proof. You do not have to show the filled grid. You can prove you have a solution in a way that convinces your friend, but reveals nothing about the solution itself. In a real ZKP, the ``solution'' is a secret input, and the proof is a short string of data that anyone can check quickly.
+\end{analogybox}
+
+A good ZKP has three properties. If the statement is true, an honest prover can always convince the verifier (\textbf{completeness}). If the statement is false, a cheating prover cannot convince the verifier, except with negligible chance (\textbf{soundness}). The verifier learns nothing beyond the statement itself (\textbf{zero knowledge}).
+
+\textbf{Why DeFi uses them.}
+\begin{itemize}
+  \item A \textbf{rollup} processes many trades off the main chain. It then posts one short proof that all the trades followed the rules. The main chain checks the proof, which is much cheaper than re-running every trade.
+  \item \textbf{Private trading} can prove that a trade is valid without showing its amounts to the public.
+\end{itemize}
+
+Our project studies the first use: the proof must show that a formula was computed correctly.
+
+\subsection{Circuits, constraints and the calculator picture}
+A ZKP does not understand formulas directly. The formula must first be written as a \textbf{circuit}.
+
+\begin{analogybox}
+A circuit is a calculator that only has the $+$ and $\times$ buttons. Every step of a computation becomes one step on this calculator. A \textbf{constraint} is one rule the calculator checks, such as ``$a \times b$ must equal $c$''. A proof says that every rule holds for some set of values. The complete list of values is called the \textbf{witness}.
+\end{analogybox}
+
+Some useful words:
+\begin{itemize}
+  \item A \textbf{hint} is a value the prover supplies to make the work easier. For example, the prover can say ``the answer is 2''. The circuit must then check that the hint is right. A hint that is not checked is a security hole (see section~\ref{sec:built}).
+  \item \textbf{R1CS} (rank-1 constraint system) is one standard way to write constraints. It is used by the Groth16 proof system.
+  \item A \textbf{gate} is the same idea in another style of proof system, called UltraHonk.
+\end{itemize}
+
+\subsection{Fixed-point numbers: storing money in cents}
+A computer proof works with whole numbers only. So real numbers are stored as scaled whole numbers.
+
+\begin{analogybox}
+Shops store money in cents. The price 3.25 becomes the whole number 325. Arithmetic on cents is exact, and you divide by 100 only when you show the result. A \textbf{fixed-point} number works the same way, but with a binary scale.
+\end{analogybox}
+
+In this project the scale is $f = 32$. A real number $x$ is stored as $X = \text{round}(x \cdot 2^{32})$. This gives a resolution of about $2^{-32}$, which is roughly $2 \times 10^{-10}$.
+
+\subsection{The field: a calculator that wraps around}
+Circuit values live in a \textbf{finite field}. Here, that means all results are taken modulo a huge prime $p$. The project uses the BN254 curve, where $p$ is about $2^{254}$.
+
+\begin{analogybox}
+A car odometer that resets to zero after 999,999 km. Drive one more kilometre and you read 0. In the field, a result larger than $p$ wraps around to a small, wrong-looking number. The calculator does not complain. It silently gives a wrong answer.
+\end{analogybox}
+
+This wrap-around is important. In the Uniswap finding (section~\ref{sec:findings}) we see that one on-chain DeFi formula runs into it.
+
+\begin{checkbox}
+\begin{enumerate}
+  \item Why must DeFi rounding favour the pool?
+  \item In the Sudoku analogy, who is the prover, and what must the verifier learn?
+  \item What happens to a number that is larger than the field size $p$?
+\end{enumerate}
+Answers are at the end of this guide.
+\end{checkbox}
+
+\section{The core problem and the four tricks}\label{sec:tricks}
+\textit{Time: 15 minutes.}
+
+\subsection{Why some functions are hard}
+A circuit can add and multiply, and that is all. Four functions cannot be computed exactly this way: $e^{x}$ (the exponential, used for powers and interest), $\ln x$ (the logarithm), $\sqrt{x}$ (the square root), and $\sigma(x)$ (the sigmoid, an S-shaped curve from 0 to 1 used in machine learning and option pricing).
+
+Each of these needs an \textbf{approximation}: a formula that uses only $+$ and $\times$ and gives almost the same answer.
+
+\subsection{Accuracy and cost are a trade-off}
+A better approximation uses more steps, and more steps cost more proof work. A cheap approximation is less accurate. So every design picks a point on this trade-off.
+
+We measure accuracy with \textbf{error bits}. The idea is simple. An error of $2^{-20}$ is about one millionth. With 32 bits after the binary point, an error of $2^{-20}$ equals $2^{12}$ units of the last place. So $2^{-20}$ corresponds to \textbf{12 error bits}. A smaller number of error bits means a more accurate result.
+
+The two targets in this project are $\varepsilon = 2^{-12}$ and the strict $\varepsilon = 2^{-20}$.
+
+\subsection{Trick 1: a lookup table (a price list)}
+Split the input range into $2^s$ bins. For each bin, store one answer in a table. To compute the function, find the bin of the input and read the answer.
+
+\begin{analogybox}
+A price list at a shop. Every item has a price, and you look it up. The list is easy to build, but if the list is short, the prices are rough. A table with 256 entries is often too coarse for the target.
+\end{analogybox}
+
+\subsection{Trick 2: a piecewise polynomial (cut the curve into pieces)}
+Cut the input range into $2^s$ segments. On each segment, use a short polynomial, which is a simple curve built from $+$ and $\times$. The \textbf{degree} $d$ is the highest power in that polynomial, and it sets how much the curve can bend.
+
+\begin{analogybox}
+Drawing a winding road with short, straight pieces of ruler. More pieces means a smoother road. Pieces that can bend, of higher degree, need fewer pieces to fit the same road.
+\end{analogybox}
+
+\subsection{Trick 3: range reduction (shrink the problem first)}
+Many functions are easy on a small input and hard on a large one. \textbf{Range reduction} writes the input as a big, easy part plus a small remainder, and then approximates only the remainder.
+
+For the exponential, the identity $e^{x} = 2^{k} \cdot e^{r}$ does the job. Here $k$ is a whole number and $r$ is a small remainder. The factor $2^{k}$ is cheap to compute from the bits of $k$.
+
+\begin{analogybox}
+An odometer shows 4,213.7 km. You do not need to approximate the whole reading. Count the full laps of the wheel, which is easy, and then approximate only the small leftover distance.
+\end{analogybox}
+
+\begin{optbox}
+With $x = k \ln 2 + r$, we get $e^{x} = e^{k \ln 2} e^{r} = 2^{k} e^{r}$. The project picks $k$ so that $r \in [-1/2, 1/2)$. For the logarithm, range reduction pulls out a power of two in the same way.
+\end{optbox}
+
+\subsection{Trick 4: hint-and-verify (the prover tells, the circuit checks)}
+Sometimes it is easier to \textbf{check} an answer than to \textbf{compute} it. The prover supplies the answer as a hint, and the circuit only verifies it.
+
+Take the square root of 7. The answer is 2, because $2 \cdot 2 = 4 \le 7 < 9 = 3 \cdot 3$. So the circuit checks two inequalities, $Y^{2} \le X$ and $X < (Y+1)^{2}$, using only $\times$ and range checks. The check passes only for the correct integer part. The result is exact.
+
+\begin{analogybox}
+A teacher checking a student's answer. Checking $12 \times 13 = 156$ is quick. Working it out from scratch is slower. The prover does the slow work, and the circuit does the quick check.
+\end{analogybox}
+
+\subsection{Two more methods, in one sentence each}
+\begin{itemize}
+  \item \textbf{Padé approximation} writes the function as a ratio of two small polynomials. The ratio often fits a curve with fewer terms than one polynomial.
+  \item \textbf{Gauss--Legendre (GL) quadrature} estimates the area under a curve by evaluating the curve at a few well-chosen points and adding them with fixed weights. Our project uses it for the logarithm and for a check on the exponential.
+\end{itemize}
+
+These two come from the paper in the next section. That paper is the main point of comparison for this project.
+
+\subsection{Two proof systems, two price lists}
+The cost of a circuit depends on the proof system.
+
+\begin{itemize}
+  \item \textbf{Groth16} (over R1CS). The cost is the number of \textbf{R1CS constraints}. Every multiplication costs one constraint. A \textbf{range check} (proving that a number lies in a range) is done bit by bit, and each bit costs one constraint.
+  \item \textbf{UltraHonk} (from the Noir language and the Barretenberg prover). The cost is the number of \textbf{gates}. It has built-in cheap range checks, based on \textbf{lookup tables}. It also has a fixed starting cost of about 2,800 gates, which is why even a tiny circuit has around 3,000 gates.
+\end{itemize}
+
+\begin{analogybox}
+Groth16 is like buying stamps one at a time, and every stamp counts. UltraHonk is like paying a fixed fee for the office, after which extra stamps are cheap.
+\end{analogybox}
+
+\begin{keybox}
+The same approximation can be cheap on one system and expensive on the other. This is the main theme of the project.
+\end{keybox}
+
+\begin{checkbox}
+\begin{enumerate}
+  \item Name the four tricks, in order.
+  \item Why does range reduction help the exponential?
+  \item Why is the hint-and-verify square root cheap, and why is it exact?
+  \item Which proof system charges per bit of a range check?
+\end{enumerate}
+Answers are at the end of this guide.
+\end{checkbox}
+
+\section{The paper we reproduced}\label{sec:paper}
+\textit{Time: 8 minutes.}
+
+\subsection{Who wrote it, and where}
+Sriram Sridhar, Shravan Srinivasan, Dimitrios Papadopoulos and Charalampos Papamanthou wrote \emph{Efficiently Provable Approximations for Non-Polynomial Functions}. It was published at the 35th USENIX Security Symposium (USENIX Security 2026), in Baltimore, in August 2026.
+
+\textbf{CORE ranking.} CORE is an independent ranking of computing conferences, and its \textbf{A*} tier is the highest. A* venues are the flagship conferences of their field, so the paper is a strong anchor for our project.
+
+\subsection{Their idea, in plain words}
+\textbf{Gauss--Legendre: check the answer by measuring an area under a curve.} The prover gives the answer $y$ as a hint. The circuit then checks that the area under the curve $1/t$ from $1$ to $y$ equals the input $x$. That area is exactly $\ln y$, so the circuit checks the logarithm without computing a long series. The area is measured with a few weighted sample points, and each sample needs only one small division check.
+
+\begin{analogybox}
+You want to know how much paint covers a curved wall. Instead of computing the whole curve, you measure the height at a few well-chosen spots and add up the strips. A few strips give a good estimate, and checking the total is much cheaper than deriving it.
+\end{analogybox}
+
+\textbf{Padé approximation: a fraction of two short polynomials instead of one long one.} A single long polynomial needs many multiplications to fit a curve. A ratio of two short polynomials can fit the same curve with fewer steps, so the circuit is shallower.
+
+\subsection{What they claim}
+\begin{itemize}
+  \item \textbf{Accuracy.} The GL method has an error of about 4 to 5 bits for many functions, including $\sigma(x)$, $\tan$, $\cos$, $\tanh$ and $e^{-x}$.
+  \item \textbf{Depth.} Its multiplicative depth stays at 4 or less, however accurate the approximation is. Lower error does not need a deeper circuit.
+  \item \textbf{Speed on small domains.} At 16 and 32 bits, the paper reports GL up to 19 times faster than lookup tables and up to 11.7 times faster than piecewise linear approximations.
+  \item \textbf{Large domains and DeFi.} At 64 bits and above, the paper reports 2 to 256 times lower absolute error than the baselines. For DeFi pricing (the Bancor formula), it reports 4 to 64 times lower error.
+\end{itemize}
+
+The paper also says that Padé is slightly less accurate than GL, but faster. We will test both claims.
+
+\begin{checkbox}
+\begin{enumerate}
+  \item What does CORE A* mean, in one sentence?
+  \item Explain the Gauss--Legendre idea with the paint-on-a-wall analogy.
+  \item Name two of the paper's four claims.
+\end{enumerate}
+\end{checkbox}
+
+\section{What reproduction means, and what we found}\label{sec:repro}
+\textit{Time: 12 minutes.}
+
+\textbf{Reproduce} means to run the same method and see whether you get the same result. We did this by two routes.
+
+\begin{enumerate}
+  \item \textbf{Route A: run the authors' own code.} The artifact is on Zenodo. We ran its Noir circuits with \texttt{nargo 1.0.0} and the \texttt{bb 6.0.0} prover on one laptop. Its pinned versions (\texttt{nargo 1.0.0-beta.21} with \texttt{bb 5.0.0}) failed to run. Every one of the 40 runs stopped with an error in \texttt{bb}, so we used the newer versions.
+  \item \textbf{Route B: rebuild the methods ourselves.} We implemented the approximations in our own tool, and we measured error and cost with UltraHonk (experiment E6).
+\end{enumerate}
+
+\subsection{The results in plain words}
+\begin{center}
+\small
+\begin{tabular}{@{}p{4.1cm}p{7.6cm}p{2.5cm}@{}}
+\toprule
+What the paper says & What we found & Verdict \\
+\midrule
+Prover times (Table 2) & 6 to 32 percent faster than the paper's numbers on our laptop (mostly 6 to 18 percent). Example: $\sigma$ with Padé at 32 bits takes 0.97 ms against the paper's 1.03 ms. & Reproduced \\
+Method ranking at 16 bits & The same order as the paper. & Reproduced \\
+Slower 32-bit lookup (1.46--1.48 ms) & Our runs give 1.00 to 1.07 ms. & Not reproduced \\
+GL error about 4 bits & Guaranteed error is 3.5 bits with 8 nodes at 32 bits, but 19.3 bits with 4 nodes at 32 bits. It holds only when the node count grows with the precision. & Partly \\
+Padé error (4 bits at 32 bits) & Our Padé with $m=4$ gives 8.9 bits for $e^{-x}$ and 5.1 bits for $\sigma$ (more bits means less accurate). The artifact uses degree 5, which we did not test. & Partly \\
+Taylor error (4 to 6 bits) & Our honest Taylor error is 0.02 to 0.11 bits. The metrics differ, so the numbers are not comparable. & Not comparable \\
+Error bits in general & The artifact has no script for the error metric. The authors computed those numbers by hand. & Cannot check \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{keybox}
+In short: the \textbf{speed} claims reproduce. The \textbf{accuracy} claims hold only partly, and the GL guarantee depends on the parameters.
+\end{keybox}
+
+\subsection{Honest error and guaranteed error}
+This is the most important idea in the reproduction, so take your time with it.
+
+\begin{analogybox}
+A teacher checks an exam answer only ``to within 1 point''. An honest student who writes the exact answer loses no points, so the student's real error is 0. A cheating student can write an answer that is off by up to 1 point, and the checker still accepts it. The teacher's guarantee is therefore the 1 point, not the honest student's score.
+\end{analogybox}
+
+For the GL circuit, the \textbf{honest error} is what an honest prover gets: 0 error bits. The \textbf{guaranteed error} is the largest error the circuit still accepts. That is the number that matters for security, and it is what the paper's 4 bits describe.
+
+\begin{saybox}
+An honest prover gets zero error. The guarantee is what the verifier can rely on, and it depends on how many nodes we use and how many bits we keep.
+\end{saybox}
+
+\begin{checkbox}
+\begin{enumerate}
+  \item What are the two routes we used to reproduce the paper?
+  \item Which claim did not reproduce, and what is the example?
+  \item In the exam analogy, what is the honest error, and what is the guaranteed error?
+\end{enumerate}
+\end{checkbox}
+
+\section{What we built}\label{sec:built}
+\textit{Time: 5 minutes.}
+
+We wrote each approximation method \textbf{once}, as a description in one shared format (called an \textbf{intermediate representation}, IR). Three tools read that description.
+\begin{enumerate}
+  \item A \textbf{bit-exact interpreter}. It computes the reference output and the error, using the same integer steps as the circuit.
+  \item A \textbf{Circom emitter}, which writes a Groth16 circuit.
+  \item A \textbf{Noir emitter}, which writes an UltraHonk circuit.
+\end{enumerate}
+
+\subsection{Cross-checking}
+We checked that all three tools agree. In total we built 34 test circuits: 15 method circuits and 19 small per-operation circuits. For all 34, the interpreter, the Circom witness and the Noir execution give \textbf{identical} outputs (34/34). Every Groth16 and UltraHonk proof verified.
+
+\subsection{Tampering test}
+We also tried to cheat. We changed the first hint of three circuits by $+1$. In each case, the circuit rejected the cheated witness. So the hint checks are real.
+
+\subsection{Why this matters: under-constrained hints}
+\begin{keybox}
+A hint that is not fully checked is a security hole. If the circuit does not check a hint, a cheating prover can pick any value for it, and the proof still verifies. Many bugs in real zero-knowledge systems are of this kind. This is why we cross-check every circuit and test tampering.
+\end{keybox}
+
+\section{Five findings}\label{sec:findings}
+\textit{Time: 15 minutes.}
+
+Each finding has four parts: a plain sentence, an analogy, the numbers to remember, and a sentence you can say. Use the numbers exactly as written.
+
+\subsection{Finding A: simple tables and global polynomials are not accurate enough}
+\textbf{Plain sentence.} A lookup table with 256 entries and a single polynomial for the whole range both miss the accuracy target. Splitting the range into pieces, or using a hint, meets it.
+
+\begin{analogybox}
+One straight ruler cannot draw a whole winding road. A price list with 256 entries is like a road drawn with coarse steps.
+\end{analogybox}
+
+\textbf{Numbers to remember.}
+\begin{itemize}
+  \item The lookup table with $s = 8$ misses both targets. Its error is 26 to 35.5 error bits, against the 12 that the strict target allows. For the sigmoid, its mixed error is $1.6 \times 10^{-2}$.
+  \item The global polynomial with $d = 8$ misses both targets, at 29 to 48 error bits.
+  \item A piecewise polynomial for exp with $s = 6$ and $d = 4$ meets the strict target at 11.4 error bits, with 421 R1CS constraints and 3753 UltraHonk gates.
+  \item The hint-and-verify square root is exact (floor) with 221 R1CS constraints. A polynomial or lookup square root never meets either target.
+\end{itemize}
+
+\say{Simple lookups and single global polynomials are too coarse for the targets. Splitting the range into pieces, or letting the prover supply a hint that the circuit checks, meets the targets at a modest cost.}
+
+\subsection{Finding B: Padé and GL are expensive on Groth16 but cheap on UltraHonk}
+\textbf{Plain sentence.} The Padé and GL methods need many more R1CS constraints than our hybrid circuits, but almost the same number of UltraHonk gates.
+
+\begin{analogybox}
+Checking a number by reading its digits one by one is slow. Looking it up in a catalogue is fast. Groth16 checks bit by bit. UltraHonk looks the check up in a table.
+\end{analogybox}
+
+\textbf{Numbers to remember.}
+\begin{itemize}
+  \item Exp: Padé uses 848 R1CS constraints and GL uses 1405, against 481 for the hybrid. That is 1.8 to 2.9 times as many.
+  \item Ln: GL uses 1278 R1CS constraints against 484 for the hybrid, which is 2.6 times as many.
+  \item UltraHonk gates: Padé 5258 and GL 5288, against 5491 for the hybrid. They lie within 5\% of it. For ln, GL uses 4262 gates against 4164.
+\end{itemize}
+
+\say{On Groth16, Padé and GL cost up to 2.9 times as many constraints, because their range checks are bit-by-bit. On UltraHonk, the same checks use lookups, so the methods are within 5\% of the hybrid.}
+
+\subsection{Finding C: the best configuration depends on the backend}
+\textbf{Plain sentence.} The cheapest setting for Groth16 differs from the cheapest for UltraHonk in 10 of the 12 (method family, target) combinations we tested. They coincide only for exp piecewise polynomial at $2^{-16}$ and $2^{-24}$. Using the wrong one can double the cost.
+
+\begin{analogybox}
+A shoe that fits one foot well may pinch the other. Choose the shoe for the foot you are wearing.
+\end{analogybox}
+
+\textbf{Numbers to remember.}
+\begin{itemize}
+  \item Groth16 likes many segments with low degree. UltraHonk likes fewer segments with higher degree.
+  \item Exp, piecewise polynomial, at $2^{-20}$: the Groth16 optimum ($s=6$, $d=4$) uses 421 constraints and 3753 gates. The UltraHonk optimum ($s=4$, $d=7$) uses 848 constraints and 3538 gates. Using the UltraHonk choice on Groth16 costs \textbf{+101\%}.
+  \item Exp, hybrid RR+PWP: using the UltraHonk choice on Groth16 costs \textbf{+46\%}.
+  \item The sigmoid choice barely changes: \textbf{+0.5\%} on Groth16 and \textbf{+10\%} on UltraHonk.
+  \item The worst case is a penalty of about \textbf{2 times}.
+\end{itemize}
+
+\say{The best approximation depends on the proof backend. Choosing the configuration for the wrong backend can cost up to twice as much, so the optimizer should choose per backend.}
+
+\subsection{Finding D: batching many evaluations}
+\textbf{Plain sentence.} If one circuit evaluates many inputs at once, the fixed cost of UltraHonk is shared, and the gate count per evaluation drops sharply.
+
+\begin{analogybox}
+Paying the rent of a shop once, for 64 customers, instead of once per customer.
+\end{analogybox}
+
+\textbf{Numbers to remember.}
+\begin{itemize}
+  \item Sigmoid, piecewise polynomial: UltraHonk gates per evaluation fall from \textbf{3464 to 244} when the batch size is 64.
+  \item Lookup table with $s = 8$: 3623 to 317. Exp hybrid: 5491 to 482.
+  \item At batch size 64, the sigmoid circuit has 15636 UltraHonk gates against 26688 R1CS constraints.
+\end{itemize}
+
+\say{Batching amortizes the fixed UltraHonk overhead. At batch size 64, one sigmoid evaluation costs 244 gates instead of 3464.}
+
+\subsection{Finding E: DeFi formulas need care beyond the approximation}
+The approximation is only part of the problem. Three formula-level issues decide the accuracy of real DeFi code.
+
+\subsubsection*{E1. Cancellation (Balancer)}
+\textbf{Plain sentence.} Subtracting two nearly equal numbers throws away digits. The on-chain formula subtracts two numbers close to 1, so it loses accuracy.
+
+\begin{analogybox}
+Two sticks, each measured with a ruler marked only in whole centimetres. Both read 100 cm, so the difference reads zero. The true difference was 0.03 cm. The information was lost before the subtraction.
+\end{analogybox}
+
+A decimal example. Suppose a computer keeps 4 decimal places. The true values are $1.00004$ and $1.00001$, and their true difference is $0.00003$. Stored to 4 places, both become $1.0000$, so the computed difference is $0$. The answer is wrong by 100\%.
+
+\textbf{The fix.} Rewrite the formula so that no subtraction of nearly equal numbers is needed. We call this the \textbf{cancellation-free} form.
+
+\textbf{Numbers to remember.}
+\begin{itemize}
+  \item Direct adaptive formula (50/50 pool): maximum relative error $2.16 \times 10^{-12}$. It overpays in \textbf{48.9\%} of 2000 trades.
+  \item Cancellation-free formula: maximum relative error \textbf{$2.2 \times 10^{-18}$}.
+  \item Bit-exact port of the on-chain code: \textbf{$7.3 \times 10^{-15}$}.
+  \item Direct formula: its cost is 3552 R1CS constraints and 4251 gates. The cancellation-free circuit costs 5170 constraints (+46\%) and 4630 gates (+9\%).
+\end{itemize}
+
+\subsubsection*{E2. Safe rounding}
+\textbf{Plain sentence.} We subtract a tiny margin from the payout, so rounding can never favour the trader.
+
+\begin{analogybox}
+A cashier who always gives back a little less change than the exact amount, so the rounding never helps the customer.
+\end{analogybox}
+
+\textbf{Numbers to remember.}
+\begin{itemize}
+  \item The margin is $\delta \approx 1.0 \times 10^{-15}$, four times the maximum error measured on a separate validation set.
+  \item Result: \textbf{0 overpayments} in 2000 trades, with maximum relative error $1.002 \times 10^{-15}$.
+  \item This is \textbf{validated, not proven}. The limitations section says so again.
+\end{itemize}
+
+\say{Safe rounding gave zero overpayments on 2000 trades. It was validated on a separate set of trades, but we have not proven it.}
+
+\subsubsection*{E3. Field overflow (Uniswap v3)}
+\textbf{Plain sentence.} Uniswap's tick-to-price code multiplies numbers whose product reaches $2^{256}$. That is larger than the field size, about $2^{254}$, so the product wraps around. The code cannot be copied into a circuit as it is.
+
+\begin{analogybox}
+The odometer from section~\ref{sec:level0} again. A product that is too large wraps to a small, wrong number, and the circuit gives no error.
+\end{analogybox}
+
+\textbf{Numbers to remember.}
+\begin{itemize}
+  \item Our circuit for the same tick-to-price calculation uses \textbf{3979} R1CS constraints, against 6699 for a Q96 port of TickMath. That is \textbf{41\% fewer}.
+  \item In UltraHonk, our circuit uses 9406 gates against 6001 for the port. That is 57\% more. We report this as well.
+  \item Accuracy: after rounding to the output format, the maximum relative error is $2.28 \times 10^{-10}$. This is one unit in the last place at the smallest price, the same as TickMath itself. The Q96 port gives $2.23 \times 10^{-10}$.
+\end{itemize}
+
+\say{Uniswap's on-chain code overflows the proof field. Our Q96 version needs 41\% fewer R1CS constraints than a port, and it is as accurate as the original at the last digit. On UltraHonk, however, it costs 57\% more gates.}
+
+\subsubsection*{E4. Black-Scholes option pricing}
+\textbf{Plain sentence.} Using a shortcut for the normal distribution, or a logistic curve in its place, misprices options by 1 to 2 percent. Our adaptive method is accurate to about $1.6 \times 10^{-13}$ of the spot price.
+
+\begin{analogybox}
+A thermometer that is off by 1 degree. It sounds small, but it is wrong for every reading.
+\end{analogybox}
+
+\textbf{Numbers to remember.}
+\begin{itemize}
+  \item Adaptive method: maximum error $1.59 \times 10^{-13}$ (as a fraction of the spot price $S$).
+  \item Lookup-table shortcut for $\Phi$ (the normal distribution): maximum error $1.18 \times 10^{-2}$. Logistic shortcut: $1.94 \times 10^{-2}$. Both misprice by roughly 1 to 2 percent of the spot price.
+  \item Float64 Abramowitz and Stegun 26.2.17 (a standard formula designed for about $7.5 \times 10^{-8}$ absolute error in $\Phi$): $1.93 \times 10^{-7}$. The circuit and this float64 reference are not directly comparable, because they use different precision.
+\end{itemize}
+
+\say{Shortcuts for the normal distribution misprice options by 1 to 2 percent. The adaptive method is accurate to about $10^{-13}$ of the spot price.}
+
+\begin{checkbox}
+\begin{enumerate}
+  \item Why does a 256-entry lookup table miss the target?
+  \item Why is Groth16 more expensive for Padé and GL than for the hybrid?
+  \item What does ``cancellation'' mean, in one sentence?
+  \item What is the cost of using the wrong backend's best choice?
+\end{enumerate}
+Answers are at the end of this guide.
+\end{checkbox}
+
+\section{Our improvements, in one page}\label{sec:improve}
+\textit{Time: 12 minutes.} The rubric asks for an \textbf{improvement or extension}. We have three, and each one is measured against the paper or against a plain baseline.
+
+\subsection{Improvement 1: pick the method for the proof system}
+\textbf{Idea.} The best approximation depends on the proof system. So we choose the method and its settings for the backend that will run the proof.
+
+\begin{itemize}
+  \item \textbf{On Groth16} (Circom, R1CS), our piecewise hybrid needs \textbf{1.8 to 2.9 times fewer constraints} than Padé and GL, for exp at $2^{-20}$ (section~\ref{sec:findings}, Finding B).
+  \item \textbf{On UltraHonk} (Noir, the paper's own backend), our method needs \textbf{13 to 31\% fewer gates} than Padé in three of four cases (in the fourth, about 3\% more), and \textbf{1.8 to 3.2 times fewer} than GL, at matched accuracy. For $e^{-x}$ at 32 bits there is one near-tie, where ours is 2\% higher.
+  \item The best setting differs between the two backends in \textbf{10 of 12} cases.
+\end{itemize}
+
+\say{The best method depends on the proof backend. We pick the setting for each backend, which avoids a penalty of up to double the cost.}
+
+\begin{analogybox}
+A suitcase that is perfect for a plane may be the wrong size for a car. Choose the bag for the trip you are taking.
+\end{analogybox}
+
+\subsection{Improvement 2: fix the DeFi formula, not only the approximation}
+\textbf{Idea.} Even a perfect approximation can give a wrong answer if the formula loses digits, rounds in the wrong direction, or overflows the field.
+
+\begin{itemize}
+  \item \textbf{Balancer.} The maximum error falls from $2.2 \times 10^{-12}$ (direct formula) and $7.3 \times 10^{-15}$ (bit-exact port of the on-chain code) to $2.2 \times 10^{-18}$ (cancellation-free form).
+  \item \textbf{Safe rounding.} Zero overpayments in 2000 trades. It was validated on a separate set of trades, but it is not proven.
+  \item \textbf{Uniswap v3.} Our Q96 circuit needs \textbf{41\% fewer R1CS constraints} than a port of TickMath, and it is as accurate at the last digit. On UltraHonk it needs 57\% more gates, so the trade-off depends on the backend.
+\end{itemize}
+
+\say{The formula matters as much as the approximation. Cancellation-free Balancer and safe rounding fix the pool-side errors that a direct port would leave.}
+
+\subsection{Improvement 3: extensions beyond the paper}
+\begin{itemize}
+  \item \textbf{A second proof system.} The paper evaluates Noir and Barretenberg only. We also measure Groth16 (Circom).
+  \item \textbf{Square root and logarithm.} The paper does not benchmark $\sqrt{x}$ or $\ln x$ on their own, as far as we found. We add both. The square root uses hint-and-verify and is exact.
+  \item \textbf{Black-Scholes option pricing.} Our adaptive method is accurate to $1.6 \times 10^{-13}$ of the spot price. The lookup-table shortcut for the normal distribution has error $1.2 \times 10^{-2}$, and the logistic shortcut has $1.9 \times 10^{-2}$. Both misprice options by roughly 1 to 2 percent.
+\end{itemize}
+
+\say{We did not only repeat the paper. We chose the method per backend, fixed two DeFi formulas, and added square root, logarithm and Black-Scholes.}
+
+\begin{vibox}
+\includegraphics[width=\linewidth]{vi-summary.pdf}
+
+\smallskip
+\textit{This box summarises the three improvements in Vietnamese, with the same numbers as above.}
+\end{vibox}
+
+\begin{checkbox}
+\begin{enumerate}
+  \item What is the 1.8 to 2.9 number, and on which backend is it measured?
+  \item Why does the Balancer direct formula lose accuracy?
+  \item Why is our Uniswap circuit cheaper on Groth16 but more expensive on UltraHonk?
+\end{enumerate}
+\end{checkbox}
+
+\section{Honest limitations}
+\textit{Time: 5 minutes. Say these if asked. Do not wait to be asked.}
+
+\begin{itemize}
+  \item \textbf{Timing.} All timings come from one laptop. The circuits are small, so fixed costs dominate, and Groth16 and UltraHonk run through different tools. Constraint and gate counts are the more reliable comparison. The paper's times were measured on another machine, so we compare ratios only.
+  \item \textbf{Reproduction is partial.} The artifact has no script for the paper's error metric, so we could not reproduce its error bits. Our runs of the artifact use newer tool versions than its pinned ones, which did not run.
+  \item \textbf{Errors were measured, not proven.} We measured errors on grids of inputs, including every segment boundary and its neighbours. Only the square-root hint and some algebraic identities are exact by construction.
+  \item \textbf{The Gauss--Legendre guarantee is weaker.} The circuit checks $|\hat L - r| \le \tau$ with $\tau = 2^{-28}$, where $\hat L$ is the quadrature of $\ln$ and not $\ln$ itself. An honest prover gets 0 error bits. In our main setting, a malicious prover can push the guaranteed error to about 4.5 bits (with nearest-integer reduction) or about 7.6 bits (over the full reduction window). The exact value depends on the number of nodes and the precision. Both stay inside the 12-bit target.
+  \item \textbf{Safe rounding was not proven,} and it was not applied to the Black-Scholes circuit. There the overpayment fraction is about 46\%. The same fix would apply, but we did not run it.
+  \item \textbf{Trusted setup.} Our Groth16 keys come from a local, single-contributor Powers-of-Tau file with a fixed entropy string. They are for benchmarking only and must never be used in deployment.
+  \item \textbf{Compiler limits.} Circom 2.2.3 overflows its default stack on the 4096-entry lookup table. The Balancer lookup variant has accuracy results but no circuit cost.
+  \item \textbf{Scope.} We swept only $f = 32$ for the primitives, and we measured off-chain verification and proof size, not on-chain gas.
+\end{itemize}
+
+\section{The 10 slides, one by one}\label{sec:slides}
+\textit{Time: 10 minutes.} The deck has 10 slides, with speaker notes in \texttt{slides/slides-notes.pdf}. For each slide, read what it shows and the one thing to say. Do not memorise the words. Know the point.
+
+\begin{enumerate}[label=\textbf{Slide \arabic*.}, leftmargin=3.2em]
+  \item \textbf{Title.} The title, both authors, the supervisor and the course. \emph{Say:} ``This is our project on approximating curved functions inside zero-knowledge circuits for DeFi.''
+  \item \textbf{DeFi needs exp, ln and square roots, but a ZK circuit only has $+$ and $\times$.} It shows the Balancer swap formula, and a calculator with only plus and times keys. \emph{Say:} ``The swap formula needs a power, and a circuit has no key for it, so we must approximate.''
+  \item \textbf{We reproduce and extend a USENIX Security 2026 paper (CORE A*).} It shows the paper's title and the four rubric steps. \emph{Say:} ``We chose a top-tier paper and did all four steps: read, reproduce, measure and improve.''
+  \item \textbf{Six ways to approximate a function.} It lists the four tricks (lookup table, piecewise polynomial, range reduction, hint-and-verify) and the two methods from the paper (Padé and GL). \emph{Say:} ``Each method trades accuracy against proof cost, and the right choice depends on the backend.''
+  \item \textbf{One description compiles to two proof systems and is checked automatically.} It shows the single IR feeding the interpreter, Circom and Noir. \emph{Say:} ``We write each method once, and the tools agree on all 34 test circuits.''
+  \item \textbf{The paper's speed results reproduce; its accuracy claims hold only partly.} It shows the reproduced prover times and the error-bit comparison. \emph{Say:} ``Times reproduce: our laptop is 6 to 32 percent faster than reported. Error bits hold only partly, because the paper's error script is not released.''
+  \item \textbf{Improvement 1: pick the method for the proof system.} It shows constraint counts on Groth16 and gate counts on UltraHonk. \emph{Say:} ``On Groth16 we need 1.8 to 2.9 times fewer constraints. On UltraHonk we need up to 31 percent fewer gates than Padé in three of four cases.''
+  \item \textbf{Improvement 2: fix the DeFi formula, not only the approximation.} It shows the Balancer error ladder and the Uniswap overflow. \emph{Say:} ``The Balancer error falls from $2.2 \times 10^{-12}$ to $2.2 \times 10^{-18}$, and safe rounding gave zero overpayments.''
+  \item \textbf{Status: all four rubric steps done.} It shows a checklist: Read, Reproduce, Measure, Improve. \emph{Say:} ``All four steps are done. Proofs of error bounds and safe rounding are future work.''
+  \item \textbf{Take-home and Questions.} It lists the three take-home messages and invites questions. \emph{Say:} ``No single approximation wins. Check the formula as well as the approximation. Trust, but check.''
+\end{enumerate}
+
+\begin{checkbox}
+\begin{enumerate}
+  \item Which slide shows the paper's claims, and which slide shows what reproduced?
+  \item What is the one thing to say on slide 7?
+\end{enumerate}
+\end{checkbox}
+
+\section{Defence Q\&A drill}
+\small
+\textit{Time: 13 minutes. Say each answer in your own words first, then compare.}
+
+\begin{enumerate}[label=\textbf{Q\arabic*.}, leftmargin=2.2em]
+  \item \textbf{Did you actually reproduce the paper, or just read it?}
+  We did both. We ran the authors' artifact with newer tool versions, and its prover times are 6 to 32 percent faster than reported, so the speed results reproduce. We also rebuilt the methods in our own tool and measured them. We did not reproduce the error bits, because the artifact does not include the error script.
+
+  \item \textbf{Why are your times faster than the paper's?}
+  Our runs used a different laptop (an i7-1360P, against the paper's M3 Pro) and newer tool versions (\texttt{bb 6.0.0}). We did not isolate which factor caused the gap, so we compare ratios, not absolute times.
+
+  \item \textbf{Why couldn't you reproduce the error bits?}
+  The artifact has no script for the paper's error metric. The authors say those accuracy numbers were computed by hand. Our own GL honest error is 0 bits, and its guaranteed bound is 3.5 bits with 8 nodes at 32 bits. That fits the paper's ``about 4 bits'' only when the node count grows with the precision. Padé and Taylor are not directly comparable, because the metric differs.
+
+  \item \textbf{What exactly is your improvement over the paper?}
+  Two things. First, we choose the approximation per proof system. On UltraHonk, our backend-selected piecewise polynomial uses 13 to 31 percent fewer gates than Padé in three of four cases (about 3 percent more in the fourth), and 1.8 to 3.2 times fewer than GL, at matched accuracy. Second, we fix DeFi formulas. For Balancer, the error falls to $2.2 \times 10^{-18}$, against $7.3 \times 10^{-15}$ for the on-chain port.
+
+  \item \textbf{Is your improvement real on the paper's own proof system?}
+  Yes, for UltraHonk, which is the paper's backend. In our E6 test with matched accuracy, we used 13 to 31 percent fewer gates than Padé in three of four cases. In the fourth we used about 3 percent more (89.2 against 87.0 gates per call). The large Groth16 saving of 1.8 to 2.9 times is a second result on a different backend, which the paper did not evaluate.
+
+  \item \textbf{What is CORE A*?}
+  CORE is an independent ranking of computing conferences. A* is its highest tier. USENIX Security is an A* venue, so the paper we reproduced is a top-tier publication.
+
+  \item \textbf{Why not just use a lookup table?}
+  A 256-entry table is too coarse: its sigmoid mixed error is $1.6 \times 10^{-2}$. Bigger tables cost more on Groth16. Our best results use pieces with polynomials, or hints.
+
+  \item \textbf{Why two proof systems?}
+  The two systems charge differently. Groth16 charges per multiplication and per range-check bit. UltraHonk charges gates, with cheap lookups and a fixed overhead. Real projects use both, so the right method depends on the one you use. Comparing them is the core of the study.
+
+  \item \textbf{Is Gauss--Legendre insecure?}
+  Not in the sense of breaking. Its guarantee is weaker. An honest prover gets 0 error bits. A malicious prover can reach about 4.5 to 7.6 error bits in our main setting, and the exact value depends on the number of nodes and the precision. For example, with 8 nodes at 32 bits our re-implementation guarantees 3.5 bits. All of these stay inside the 12-bit target. We report the bound, not the honest error.
+
+  \item \textbf{Why are proving times almost the same for all methods?}
+  Every circuit is small, below $2^{11}$ constraints and $2^{13}$ gates. At that size, fixed costs dominate. A single evaluation takes about 0.32 to 0.38 s in Groth16 and 0.08 to 0.10 s in UltraHonk, whichever method is used.
+
+  \item \textbf{What does depth mean, and why does it matter less here?}
+  Depth is the longest chain of dependent multiplications. SNARK cost follows circuit size, and our measurements show depth did not predict prover time.
+
+  \item \textbf{Why $f = 32$ bits?}
+  Thirty-two fractional bits give a resolution of about $2^{-32}$, enough for both targets, and the field holds the products. Balancer uses $f = 64$ because it needs about 18 correct digits.
+
+  \item \textbf{How do you know the circuits are correct?}
+  Three ways. First, the interpreter, Circom and Noir agree on all 34 test circuits. Second, every proof verifies. Third, a tampered hint is rejected. Errors were measured against 60-digit references. Our limitation is that grids are tests, not proofs.
+
+  \item \textbf{What is the trusted setup, and is yours secure?}
+  Groth16 needs public parameters from a ceremony. If the secret randomness leaks, fake proofs become possible. Ours come from a local, single-contributor file. They are \textbf{not} secure, and they are for benchmarking only.
+
+  \item \textbf{Why does the Balancer port have $4.3 \times 10^{-10}$ error at 20/80?}
+  At 20/80 the on-chain code takes a generic power path with a $10^{-14}$ padding term, and it also suffers cancellation. Our cancellation-free form reaches $2.31 \times 10^{-18}$ at that split.
+
+  \item \textbf{Is safe rounding proven?}
+  No. We validated it on 15126 separate trades, with zero overpayments in 2000 trades. A proof needs a bound over all inputs, which is future work.
+
+  \item \textbf{What would you do next?}
+  Prove error bounds, for example with interval arithmetic or Sollya. Apply safe rounding to Black-Scholes. Test larger circuits and GPU provers. Add DeFi formulas such as StableSwap.
+
+  \item \textbf{How is this different from the USENIX paper?}
+  Sridhar et al. use Noir and Barretenberg only, and focus on constant depth. To our reading, they do not benchmark $\sqrt{x}$ or $\ln x$ alone. We add those functions and Groth16, and we study field overflow, cancellation and rounding direction for DeFi.
+
+  \item \textbf{Why is the UltraHonk gate count around 3000 even for tiny circuits?}
+  UltraHonk has a fixed overhead of about 2,800 gates once range checks are used. 
+
+  \item \textbf{What is a Pareto frontier?}
+  It is the set of configurations where you cannot lower the cost without raising the error. The optimizer reports this set, so the user can choose.
+
+  \item \textbf{Did AI write this project?}
+  Answer honestly. AI tools (Claude Code) helped with literature search, code generation for the benchmark toolchain, and language editing. The team reviewed the design, verified every citation, and checked the numbers, which are outputs of the released scripts. The acknowledgment in the paper contains this statement.
+\end{enumerate}
+
+\normalsize
+
+\section*{Glossary}
+\footnotesize
+\setlength{\parskip}{0.1em}
+
+One line per term. Look up anything you do not recognise here.
+
+\begin{multicols}{2}
+  \noindent\textbf{AMM}: Automated market maker: a pool that sets prices with a formula, with no order book.\par
+  \noindent\textbf{Balancer}: A DeFi exchange whose pools can hold uneven weights, such as 80/20.\par
+  \noindent\textbf{Uniswap tick}: A step on a fixed price grid. Uniswap v3 maps ticks to square-root prices.\par
+  \noindent\textbf{Black-Scholes}: A formula that gives a fair price for an option. It uses $\exp$, $\ln$, $\sqrt{\cdot}$ and $\Phi$.\par
+  \noindent\textbf{$\Phi$ (Phi)}: The cumulative normal distribution, an S-shaped curve giving probabilities.\par
+  \noindent\textbf{Token}: A digital unit recorded on a blockchain.\par
+  \noindent\textbf{Smart contract}: A program on a blockchain that runs its rules automatically.\par
+  \noindent\textbf{ZKP}: Zero-knowledge proof: convince someone a statement is true without revealing why.\par
+  \noindent\textbf{SNARK}: A short proof that is quick to check. Groth16 and UltraHonk are SNARKs.\par
+  \noindent\textbf{Prover}: The party that makes the proof and knows the secret inputs.\par
+  \noindent\textbf{Verifier}: The party that checks the proof, without seeing the secrets.\par
+  \noindent\textbf{Circuit}: A computation written as additions and multiplications, to be proven.\par
+  \noindent\textbf{Constraint}: One rule a circuit checks, such as $a \times b = c$.\par
+  \noindent\textbf{R1CS}: A standard format for constraints, used by Groth16.\par
+  \noindent\textbf{Groth16}: A proof system whose cost is measured in R1CS constraints.\par
+  \noindent\textbf{PLONK}: A proof system that uses gates and lookups, the family behind UltraHonk.\par
+  \noindent\textbf{UltraHonk}: The proof system in Barretenberg, whose cost is measured in gates.\par
+  \noindent\textbf{Noir}: A programming language for writing UltraHonk circuits.\par
+  \noindent\textbf{Circom}: A language for writing R1CS circuits.\par
+  \noindent\textbf{Gate}: One step in an UltraHonk circuit.\par
+  \noindent\textbf{Lookup table}: A fixed list of values a circuit can check against.\par
+  \noindent\textbf{Range check}: A proof that a number lies in a range, such as $0 \le a < 2^{n}$.\par
+  \noindent\textbf{Field}: The set of integers modulo a prime $p$. Results wrap around at $p$.\par
+  \noindent\textbf{BN254}: The curve whose scalar field, with $p \approx 2^{254}$, the project uses.\par
+  \noindent\textbf{Fixed point}: Storing a real number as a scaled whole number.\par
+  \noindent\textbf{Scale $f$}: The number of binary digits after the point. Here $f = 32$.\par
+  \noindent\textbf{Truncation}: Dropping the lowest digits of a number, which is a floor division by $2^{s}$.\par
+  \noindent\textbf{Polynomial}: A sum of powers of $x$ with constant coefficients, built from $+$ and $\times$.\par
+  \noindent\textbf{Degree $d$}: The highest power in a polynomial. Higher degree bends more.\par
+  \noindent\textbf{Segment bits $s$}: There are $2^{s}$ segments, indexed by the top $s$ bits of the input.\par
+  \noindent\textbf{Piecewise polynomial}: A function that uses a different short polynomial on each segment.\par
+  \noindent\textbf{Range reduction}: Writing a hard input as a large easy part plus a small remainder.\par
+  \noindent\textbf{Hint-and-verify}: The prover supplies an answer, and the circuit checks it.\par
+  \noindent\textbf{Padé}: An approximation as a ratio of two small polynomials.\par
+  \noindent\textbf{Gauss--Legendre}: A quadrature method that sums the function at a few clever points.\par
+  \noindent\textbf{Cancellation}: Losing digits when subtracting two nearly equal numbers.\par
+  \noindent\textbf{Overflow}: A result larger than the field, which wraps around to a wrong value.\par
+  \noindent\textbf{Error bits}: $\log_2$ of the error in units of the last place. Smaller is better.\par
+  \noindent\textbf{Mixed error}: Absolute error for small outputs, relative error for large ones.\par
+  \noindent\textbf{Pareto frontier}: The set of configurations where no option is cheaper and more accurate.\par
+  \noindent\textbf{Trusted setup (ptau)}: Public parameters from a ceremony, needed by Groth16. Our file is for benchmarks only.\par
+  \noindent\textbf{Witness}: The full list of values in a circuit, including the prover's hints.\par
+  \noindent\textbf{CORE}: An independent ranking of computing conferences. A* is the highest tier.\par
+  \noindent\textbf{Honest error}: The error an honest prover actually gets.\par
+  \noindent\textbf{Guaranteed error}: The largest error the circuit still accepts, which is what a verifier can rely on.\par
+  \noindent\textbf{Quadrature nodes}: The fixed sample points used by Gauss--Legendre. More nodes give a smaller guaranteed error.\par
+  \noindent\textbf{Reproduce}: Run the same method and check that you get the same result.\par
+\end{multicols}
+\normalsize
+
+\clearpage
+\section*{One-page cheat sheet}
+\small
+\begin{keybox}
+\textbf{Rubric.} Read $\checkmark$ \quad Reproduce $\checkmark$ \quad Measure $\checkmark$ \quad Improve $\checkmark$
+
+\medskip
+\textbf{Research question.} For fixed-point non-polynomial functions in DeFi, how do lookup tables, piecewise polynomials, range reduction, Padé and GL trade error against cost on Groth16 and UltraHonk, and does the best choice depend on the backend?
+
+\medskip
+\textbf{Numbers to remember}
+\begin{enumerate}[itemsep=0pt, topsep=0pt]
+  \item 34/34 test circuits give identical outputs in all three tools. Every proof verifies.
+  \item Target $2^{-20}$ equals 12 error bits (strict target).
+  \item Exp piecewise polynomial: 421 R1CS constraints, 3753 gates ($s=6$, $d=4$).
+  \item Lookup $s=8$ and global polynomial $d=8$ miss both targets (26--35.5 and 29--48 error bits).
+  \item Prover times reproduce: \textbf{6--32\%} faster on our laptop.
+  \item GL with 8 nodes at 32 bits: \textbf{3.5 bits} guaranteed (honest: 0 bits).
+  \item UltraHonk: \textbf{13--31\%} fewer gates than Padé in 3 of 4 cases (one case 3\% more); \textbf{1.8--3.2}$\times$ fewer than GL.
+  \item Groth16: \textbf{1.8--2.9 times} fewer constraints than Padé and GL.
+  \item Best setting differs by backend in \textbf{10 of 12} cases. The wrong backend costs up to \textbf{+101\%}.
+  \item Balancer: $2.2\times10^{-12}$ (direct), $7.3\times10^{-15}$ (on-chain port), $2.2\times10^{-18}$ (cancellation-free).
+  \item Safe rounding: \textbf{0 overpayments} in 2000 trades (validated, not proven).
+  \item Uniswap: 3979 vs 6699 R1CS, \textbf{41\% fewer}; but 57\% more gates on UltraHonk.
+  \item Batching at 64: sigmoid gates per evaluation $3464 \to 244$.
+\end{enumerate}
+
+\medskip
+\textbf{The 3 take-home messages}
+\begin{enumerate}[itemsep=0pt, topsep=0pt]
+  \item \textbf{No single approximation wins.} Choose per function, per error target, and per proof backend.
+  \item \textbf{For DeFi, the formula matters as much as the approximation.} Watch for cancellation, rounding direction and field overflow.
+  \item \textbf{Trust, but check.} Cross-check every circuit, and test that tampered hints are rejected.
+\end{enumerate}
+\end{keybox}
+\normalsize
+
+\clearpage
+\section*{Answers to self-checks}
+\small
+\textbf{Level 0.}
+\begin{enumerate}
+  \item Because money moves. A rounding error that favours the trader can be repeated and exploited, and it adds up to a loss for the pool.
+  \item The prover is the party who knows the solution, that is, you. The verifier must learn only that the statement is true. The verifier learns nothing about the solution itself.
+  \item It wraps around to a small, wrong-looking value. The calculator does not report an error, so the result is silently wrong.
+\end{enumerate}
+
+\textbf{Core problem.}
+\begin{enumerate}
+  \item Trick 1: lookup table. Trick 2: piecewise polynomial. Trick 3: range reduction. Trick 4: hint-and-verify.
+  \item It splits the input into a large easy part, $k \ln 2$, and a small remainder $r$. Then $e^{x} = 2^{k} e^{r}$. Only the small remainder needs a polynomial, and $2^{k}$ is cheap from the bits of $k$.
+  \item The circuit only checks $Y^{2} \le X < (Y+1)^{2}$, which needs few constraints. The check admits only the correct integer part, so the result is exact. A polynomial cannot be exact for the square root near zero.
+  \item Groth16 (R1CS). It charges one constraint per bit of a range check. UltraHonk uses lookups for range checks, which is cheap.
+\end{enumerate}
+
+\textbf{The paper.}
+\begin{enumerate}
+  \item CORE A* is the highest tier of the CORE ranking of computing conferences.
+  \item The circuit checks that the area under $1/t$ from $1$ to $y$ equals $x$, using a few weighted sample points instead of the whole curve. It is like measuring a few strips under a curved wall and adding them up.
+  \item Any two of: prover times, GL accuracy, constant depth, speed on small domains, error at 64 bits and above, DeFi error.
+\end{enumerate}
+
+\textbf{Reproduction.}
+\begin{enumerate}
+  \item Route A runs the authors' own artifact. Route B rebuilds the methods in our own tool.
+  \item The slower 32-bit lookup claim. The paper gives 1.46--1.48 ms, and our runs give 1.00--1.07 ms.
+  \item The honest error is what an honest prover gets (0 bits). The guaranteed error is the largest error the circuit still accepts. It is like a teacher who accepts any answer within 1 point.
+\end{enumerate}
+
+\textbf{Findings.}
+\begin{enumerate}
+  \item Because a 256-entry table is too coarse. Its error is far above the target, because a single step of the table is too wide for the curve.
+  \item Its range checks are done bit by bit on Groth16, and each bit costs one constraint. The division-and-remainder method therefore needs many more constraints.
+  \item Cancellation is the loss of digits when two nearly equal numbers are subtracted.
+  \item Up to about twice the cost. For example, using the UltraHonk choice for exp on Groth16 costs 101\% more constraints.
+\end{enumerate}
+
+\textbf{Improvements.}
+\begin{enumerate}
+  \item It is the ratio of R1CS constraints for exp at $2^{-20}$ on Groth16 (Circom), against Padé and GL. The 1.8 is Padé and the 2.9 is GL.
+  \item It subtracts two numbers close to 1, so digits are lost. The cancellation-free form avoids that subtraction.
+  \item In R1CS, the coefficient table is a shared one-hot selector, so it is cheap. In UltraHonk, each coefficient column is a ROM array whose reads cost gates, so the same table costs more.
+\end{enumerate}
+
+\textbf{The 10 slides.}
+\begin{enumerate}
+  \item Slide 3 shows the paper's claims, and slide 6 shows what reproduced.
+  \item Slide 7 says that the best method depends on the backend. On Groth16 we need 1.8 to 2.9 times fewer constraints, and on UltraHonk up to 31 percent fewer gates than Padé in three of four cases.
+\end{enumerate}
+
+\end{document}
