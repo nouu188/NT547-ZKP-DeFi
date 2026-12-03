@@ -1,0 +1,47 @@
+Cross-check summary (Python interpreter vs Circom witness vs Noir execute)
+seed=547, inputs per circuit = 2 endpoints + 8 random, total time 488s
+
+circuits: 34   PASS: 34   FAIL/ERROR: 0
+
+circuit                            status  circom=     pred  ratio    acir    gates circom noir g16 bb
+lut_exp_s6                         PASS        213      142    1.5      72     3047     ok   ok  True  True
+lut_sqrt_s6                        PASS        233      164 1.4207      71     2967     ok   ok  True  True
+pwp_exp_s5_d4                      PASS        356      305 1.1672     184     3402     ok   ok  True  True
+pwp_sigmoid_s5_d3                  PASS        298      249 1.1968     117     3151     ok   ok  True  True
+gpoly_exp_d6                       PASS        520      506 1.0277      14     4305     ok   ok  True  True
+exp_rr_poly_d6                     PASS        938      894 1.0492     302     5317     ok   ok  True  True
+exp_rr_pwp_s4_d4                   PASS        534      470 1.1362     387     5464     ok   ok  True  True
+exp_rr_pade_m3                     PASS        848      752 1.1277     311     5258     ok   ok  True  True
+exp_rr_gl_n4                       PASS       1405     1119 1.2556     329     5288     ok   ok  True  True
+ln_rr_poly_d4                      PASS        453      414 1.0942     295     3931     ok   ok  True  True
+ln_rr_pwp_s4_d3                    PASS        494      431 1.1462     370     4088     ok   ok  True  True
+ln_rr_gl_n4                        PASS       1278     1058 1.2079     312     4262     ok   ok  True  True
+sqrt_hint                          PASS        221      173 1.2775       8     3466     ok   ok  True  True
+sigmoid_sym_s5_d3                  PASS        382      323 1.1827     155     3236     ok   ok  True  True
+sigmoid_expdiv_e4_d4               PASS        761      645 1.1798     399     5478     ok   ok  True  True
+syn_input                          PASS         13       11 1.1818       3      367     ok   ok  True  True
+syn_const_linear                   PASS         17       11 1.5455       4      369     ok   ok  True  True
+syn_lin                            PASS         24       20    1.2       4      198     ok   ok  True  True
+syn_add                            PASS         25       20   1.25       5      199     ok   ok  True  True
+syn_mul                            PASS         49       45 1.0889       5     2807     ok   ok  True  True
+syn_trunc_pos                      PASS         43       40  1.075       6     2790     ok   ok  True  True
+syn_trunc_neg                      PASS         47       42  1.119       7     2786     ok   ok  True  True
+syn_split                          PASS         44       40    1.1       7     2777     ok   ok  True  True
+syn_split_edges                    PASS         37       30 1.2333      12      207     ok   ok  True  True
+syn_range_check                    PASS         26       24 1.0833       2      707     ok   ok  True  True
+syn_bits                           PASS         21       18 1.1667     268      378     ok   ok  True  True
+syn_lut                            PASS        141       74 1.9054     134      342     ok   ok  True  True
+syn_lut_from_split                 PASS        158       88 1.7955      71      396     ok   ok  True  True
+syn_hint_floordiv                  PASS       1287      795 1.6189       8     3833     ok   ok  True  True
+syn_hint_isqrt                     PASS        504      375  1.344       4     3116     ok   ok  True  True
+syn_hint_ilog2                     PASS        269      257 1.0467       5     3159     ok   ok  True  True
+syn_hint_exp_pos                   PASS        104       67 1.5522       4     2782     ok   ok  True  True
+syn_assert_eq                      PASS         13        8  1.625       3       68     ok   ok  True  True
+syn_cast                           PASS         16       12 1.3333       5       39     ok   ok  True  True
+
+actual/predicted R1CS ratio: min 1.028  max 1.905  median 1.197
+
+Soundness spot checks (first hint of the circuit set to witness+1):
+  exp_rr_pwp_s4_d4 hint#0: control_ok=True tampered_rejected=True :: rejected: command failed (1): node /home/devmate/Documents/NT547/code/build/crosscheck/soundness/exp_rr_pwp_s4_d4/tampered/main_js/generate_witness.js /home/devmate/Documents/NT547/code/build/crosscheck/soundness/exp_rr_pwp_s4_d4/tampered/main_js/main.wasm input.json witness.wtns /                     throw n
+  sqrt_hint hint#0: control_ok=True tampered_rejected=True :: rejected: command failed (1): node /home/devmate/Documents/NT547/code/build/crosscheck/soundness/sqrt_hint/tampered/main_js/generate_witness.js /home/devmate/Documents/NT547/code/build/crosscheck/soundness/sqrt_hint/tampered/main_js/main.wasm input.json witness.wtns /                     throw new Error(err);
+  ln_rr_pwp_s4_d3 hint#0: control_ok=True tampered_rejected=True :: rejected: command failed (1): node /home/devmate/Documents/NT547/code/build/crosscheck/soundness/ln_rr_pwp_s4_d3/tampered/main_js/generate_witness.js /home/devmate/Documents/NT547/code/build/crosscheck/soundness/ln_rr_pwp_s4_d3/tampered/main_js/main.wasm input.json witness.wtns /                     throw new

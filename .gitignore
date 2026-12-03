@@ -1,0 +1,50 @@
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+*.synctex.gz
+*.run.xml
+.claude/settings.local.json
+
+# Python / Node environments (recreate: see code/TOOLCHAIN.md)
+.venv/
+**/.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated circuits, keys, witnesses, proofs (regenerate with code/bench/*.py)
+code/build/
+code/smoke_tmp/
+*.ptau
+*.zkey
+*.wtns
+*.r1cs
+*.sym
+**/target/
+**/*_js/
+**/*_cpp/
+
+# Third-party downloads: authors' artifact sources and pinned binaries
+# (fetch from Zenodo record 20246456; see notes/reproduction-artifact.md)
+code/artifact/src/
+code/artifact/tools/
+code/artifact/*.zip
+
+# LaTeX extras
+*.xdv
+*.synctex(busy)
+
+# Secrets
+.env
+*.pem

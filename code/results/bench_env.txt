@@ -1,0 +1,16 @@
+# Benchmark environment (recorded 2026-12-03T23:00:12+07:00)
+date: 2026-12-03T23:00:12+07:00
+host kernel: Linux 6.8.0-151-generic
+CPU: 13th Gen Intel(R) Core(TM) i7-1360P ; logical threads: 16
+RAM: 30 GB total
+python: Python 3.12.3 ; mpmath 1.4.1 ; numpy 2.5.5
+circom: circom compiler 2.2.3
+snarkjs: snarkjs@0.7.6
+nargo: nargo version = 1.0.0
+bb: 6.0.0
+node: v24.16.0
+ptau: build/ptau/pot14_final.ptau (pot14, circuits < 16384 constraints); build/ptau/pot17_final.ptau (pot17, own single-contribution ceremony, fixed entropy string, circuits >= 16384); pot18 not used
+ptau sha256:
+212f50d94cad24087d85651e46b51b8325c9586307d715fed6b536ba2831ebc3  build/ptau/pot14_final.ptau
+07984152ee6edc5a659833b99eecdbb45b2e7559afd79d56fedf04ed85d5857a  build/ptau/pot17_final.ptau
+governor/turbo: not controlled; no other benchmark running; runs strictly sequential

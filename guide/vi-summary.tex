@@ -1,0 +1,27 @@
+% Vietnamese summary box for guide/study-guide.tex.
+% pdflatex cannot typeset Vietnamese diacritics, so this file is compiled with xelatex
+% and included as a PDF. Build: xelatex -interaction=nonstopmode vi-summary.tex
+\documentclass{article}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\usepackage{amsmath}
+\usepackage[active,tightpage]{preview}
+\setlength\PreviewBorder{0pt}
+\usepackage[paperwidth=16cm,paperheight=20cm,margin=0.2cm]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{preview}
+\begin{minipage}{15.4cm}
+\textbf{Tóm tắt cải tiến (tiếng Việt)}
+
+\medskip
+\begin{enumerate}\setlength\itemsep{0.3em}
+\item \textbf{Chọn phương pháp theo hệ chứng minh.} Với Groth16, phương pháp của nhóm cần ít hơn 1.8--2.9 lần ràng buộc R1CS so với Padé và GL. Trên UltraHonk, cần ít hơn 13--31\% gate so với Padé ở 3/4 trường hợp (1 trường hợp nhiều hơn khoảng 3\%) và ít hơn 1.8--3.2 lần so với GL, với cùng độ chính xác. Cấu hình tốt nhất khác nhau ở 10 trên 12 trường hợp.
+\item \textbf{Sửa công thức DeFi.} Sai số Balancer giảm từ $2.2\times10^{-12}$ (công thức trực tiếp) và $7.3\times10^{-15}$ (mã on-chain) xuống $2.2\times10^{-18}$. Làm tròn an toàn cho 0 lần trả dư trong 2000 giao dịch (đã kiểm định, chưa chứng minh).
+\item \textbf{Uniswap.} Thiết kế lại để tránh tràn trường: giảm 41\% ràng buộc R1CS nhưng tăng 57\% gate trên UltraHonk.
+\item \textbf{Mở rộng.} Thêm hệ chứng minh thứ hai (Groth16), thêm căn bậc hai và $\ln$, và Black--Scholes đạt sai số $1.6\times10^{-13}$ (so với khoảng 1--2\% sai lệch của các phép rút gọn).
+\end{enumerate}
+\end{minipage}
+\end{preview}
+\end{document}

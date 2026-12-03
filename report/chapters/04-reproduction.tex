@@ -1,0 +1,186 @@
+\chapter{Reproduction}\label{ch:reproduction}
+
+This chapter reproduces part of the paper of Chapter~\ref{ch:paper}. The rubric asks for a reproduction, not a full replication, so the scope is deliberately narrow: the microbenchmarks of Table~2 for $\sigma(x)$ and $e^{-x}$ at 16 and 32 bits, and the error and cost claims that those microbenchmarks make. The application benchmarks of Table~3 are not reproduced, because the paper does not release their circuits.
+
+Two independent routes are used. Route R1 runs the authors' artifact on our machine. Route R2 re-implements the same microbenchmark setting in our own intermediate representation (IR) and measures it with our own tools, so that the error and the cost of the paper's methods can be compared with our backend-aware methods on the same footing. Section~\ref{sec:repro-method} describes both routes, Sections~\ref{sec:repro-times} to~\ref{sec:repro-cost} report the results, Section~\ref{sec:repro-verdict} gives the verdict, and Section~\ref{sec:repro-threats} lists the threats to validity of the reproduction.
+
+\section{Method}\label{sec:repro-method}
+
+\subsection{Two routes}\label{sec:repro-routes}
+\cref{tab:routes} lists the two routes. Both were run on the same machine, an Intel Core i7-1360P with 16 threads and 30 GB of memory under Ubuntu 24.04 (Linux 6.8.0). Timings were taken one circuit at a time, under an exclusive file lock, so that no two benchmarks overlapped.
+
+\begin{table}[t]
+  \centering
+  \caption{The two reproduction routes. R1 uses the authors' code and parameter presets. R2 uses our re-implementation of the paper's microbenchmark setting (experiment E6).}
+  \label{tab:routes}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.2cm}}
+    \toprule
+    Route & What was run and with which versions & Output \\
+    \midrule
+    R1: authors' artifact & Zenodo record 21706296 (latest version of concept record 20246456; source tag \texttt{final-art}). Noir \texttt{nargo} 1.0.0 (noirc 1.0.0+275d3ab1) and Barretenberg \texttt{bb} 6.0.0. Python 3.12.3 with the artifact's pinned mpmath 1.3.0, sympy 1.14.0 and toml 0.10.2. Scripts \texttt{run\_matrix.sh}, \texttt{run\_one.sh} and \texttt{err\_pass.sh} in \path{code/artifact/analysis/}. & \path{code/artifact/results/} (\texttt{summary.csv}, \texttt{bench.csv}, \texttt{err\_summary.csv}) \\
+    \addlinespace
+    R2: our re-implementation (E6) & Our IR with the emitters of Chapter~\ref{ch:implementation}. Noir with \texttt{bb} 6.0.0 for UltraHonk gates and timings; Circom 2.2.3 with snarkjs 0.7.6 for constraint counts (one evaluation only). Command: \texttt{bench/repro\_e6.py} in \texttt{code/}. & \texttt{code/results/bench\_e6.csv}, \texttt{e6\_summary.txt} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Settings}\label{sec:repro-settings}
+The paper does not state several settings, so each route makes its own choice, and the choices are recorded here because they change the numbers.
+\begin{itemize}
+  \item \textbf{R1} uses the presets of the artifact's \texttt{run\_all.py} for \texttt{sigmoid} and \texttt{inv\_exp} (the artifact's name for $1/e^{x}=e^{-x}$). The Pad\'{e} order is $m=n=3$ at 16 bits and $5$ at 32 bits, the GL node count is 4 at 16 bits and 8 at 32 bits, the Taylor degree is 5 at 16 bits and 13 at 32 bits, and the lookup table uses base $2^{8}$. Inputs come from an unseeded \texttt{mpmath.rand()}, and each configuration was run five times with one witness per run.
+  \item \textbf{R2} sweeps the parameters of each method on the grid of Chapter~\ref{ch:evaluation} and reports the values in Table~\ref{tab:repro-errors}. The Pad\'{e} orders tested are $m\in\{2,3,4\}$, the GL node counts are $n\in\{4,6,8\}$, the Taylor degrees are chosen by sweep (for example $n=9$ at 16 bits for $e^{-x}$), and the lookup tables have $2^{s}$ entries with $s\in\{10,12\}$. Inputs are in $[-1,1)$, with the mixed error of Equation~\eqref{eq:mix}. Every configuration passes a correctness check before its numbers are used: the interpreter, the Circom witness and the \texttt{nargo} execution must agree on random inputs.
+\end{itemize}
+
+\subsection{Metrics}\label{sec:repro-metrics}
+Prover times are reported per call, as in the paper: the time to prove 100 evaluations in one proof, divided by 100. The error in bits is $\log_2\max(1,\max_x|\hat y-y|\,2^{f})$, which is the paper's unit and the one used in Chapter~\ref{ch:evaluation}. The paper does not release its error script, so this is not a verified copy of the paper's metric. The report distinguishes two values for GL. The \emph{honest} error is the error of the output that an honest prover computes. The \emph{guaranteed} error is the bound that the circuit enforces, which a malicious prover could reach within the check tolerance (Section~\ref{sec:gl-honest}). The two are defined in the glossary (Appendix~\ref{app:glossary}).
+
+\section{Prover times (C1)}\label{sec:repro-times}
+\cref{tab:artifact} compares the per-call prover times of the 16 cells of Table~2 that the artifact covers (four methods, two functions, two quantisation domains). The artifact has no piecewise-linear circuit, so those cells are not in the table. Every reproduced value is lower than the paper's, and the table gives the percentage by which it is lower.
+
+\begin{table}[t]
+  \centering
+  \caption{Per-call prover time (ms) reported by the paper (Table~2) and reproduced by route R1 (median of five runs, \texttt{bench.csv}). The Rel.\ column of each pair gives the reproduced value relative to the paper's value. The paper's Lookup, Taylor, Pad\'{e} and GL cells are compared with the artifact's presets of Section~\ref{sec:repro-settings}.}
+  \label{tab:artifact}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    & & \multicolumn{3}{c}{16 bits} & \multicolumn{3}{c}{32 bits} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-8}
+    Function & Method & Paper & Repro. & Rel. & Paper & Repro. & Rel. \\
+    \midrule
+    $\sigma(x)$ & Lookup & 1.05 & 0.94 & $-10\%$ & 1.48 & 1.07 & $-28\%$ \\
+    & Taylor & 1.00 & 0.88 & $-12\%$ & 1.21 & 1.04 & $-14\%$ \\
+    & Pad\'{e} & 0.98 & 0.82 & $-16\%$ & 1.03 & 0.97 & $-6\%$ \\
+    & GL & 1.09 & 0.94 & $-14\%$ & 1.26 & 1.06 & $-16\%$ \\
+    \addlinespace
+    $e^{-x}$ & Lookup & 1.04 & 0.86 & $-17\%$ & 1.46 & 1.00 & $-32\%$ \\
+    & Taylor & 1.00 & 0.91 & $-9\%$ & 1.20 & 1.08 & $-10\%$ \\
+    & Pad\'{e} & 0.98 & 0.85 & $-13\%$ & 1.03 & 0.92 & $-11\%$ \\
+    & GL & 1.09 & 0.97 & $-11\%$ & 1.53 & 1.26 & $-18\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The reproduction confirms the scale of the paper's times and its ranking at 16 bits. At 16 bits, Pad\'{e} is the fastest of the four methods for both functions in both sources, and the eight reproduced cells lie 9 to 17\% below the paper. At 32 bits the reproduced values are 6 to 18\% below the paper for the cells other than the lookups. The two largest gaps are the 32-bit lookup cells (28\% and 32\% below the paper). The paper reports the lookup at 1.46 to 1.48 ms, which is 42 to 44\% above its own Pad\'{e} value of 1.03 ms. The reproduced lookup takes 1.00 to 1.07 ms, close to the Pad\'{e} value of 0.92 to 0.97 ms. This is the claim C5 of Chapter~\ref{ch:paper}, and it does not reproduce under the artifact's settings.
+
+Two further observations follow from the table. First, the paper's claim that Pad\'{e} is 1.7 times faster than Taylor at 16 and 32 bits (Section~5.1) is about $1.07$ under the artifact's settings at both quantisation domains (0.88 against 0.82 ms at 16 bits, and 1.04 against 0.97 ms at 32 bits for $\sigma(x)$). The artifact's Taylor degree is not the paper's, so this is a statement about the presets, not a test of the paper's number. Second, the per-call times of this route and of R2 have the same order of magnitude (R2 in Table~\ref{tab:cost}), which supports the use of R2 for the cost comparison.
+
+\section{Error (C2--C4)}\label{sec:repro-errors}
+\cref{tab:repro-errors} gives the error in bits for each method and quantisation domain. The paper's values are the bits of Table~2, and our values are the R2 values with the settings of Section~\ref{sec:repro-settings}. For GL, the table shows the honest error and the guaranteed error, separated by a slash.
+
+\begin{table}[t]
+  \centering
+  \caption{Error in bits, paper (Table~2) against route R2 (E6, \texttt{bench\_e6.csv}, \texttt{e6\_summary.txt}). The setting column gives the parameter used at 16 and at 32 bits. For GL the value is honest / guaranteed. Entries marked n.r.\ were not run in R2. The paper's GL value is a single merged cell per function.}
+  \label{tab:repro-errors}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llrrlrr}
+    \toprule
+    & & \multicolumn{2}{c}{Paper} & \multicolumn{2}{c}{R2 (ours)} & \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    Function & Method & 16 & 32 & 16 bits: setting, bits & 32 bits: setting, bits & \\
+    \midrule
+    $\sigma(x)$ & Lookup & 1 & 3 & $s{=}10$: 4.04 & n.r. & \\
+    & PWL & 5 & 5 & $s{=}3$: 4.55 & $s{=}11$: 4.60 & \\
+    & Taylor & 4 & 6 & $n{=}11$: 0.006 & $n{=}19$: 0.110 & \\
+    & Pad\'{e} & 2 & 4 & $m{=}3$: 0.16 & $m{=}4$: 5.13 & \\
+    & GL & 4 & 4 & $n{=}4$: 0.0 / 0.0 & $n{=}8$: 0.0 / 0.0 & \\
+    \addlinespace
+    $e^{-x}$ & Lookup & 1 & 3 & $s{=}10$: 7.45 & n.r. & \\
+    & PWL & 5 & 5 & $s{=}5$: 5.44 & $s{=}13$: 5.47 & \\
+    & Taylor & 4 & 6 & $n{=}9$: 0.018 & $n{=}13$: 0.058 & \\
+    & Pad\'{e} & 2 & 4 & $m{=}3$: 0.76 & $m{=}4$: 8.89 & \\
+    & GL & 4 & 4 & $n{=}4$: 0.0 / 3.67 & $n{=}8$: 0.0 / 3.52 & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The table supports the following statements, and each one is tied to a claim of Chapter~\ref{ch:paper}.
+\begin{itemize}
+  \item \textbf{C2, GL.} For $e^{-x}$, the guaranteed GL error at the paper's node schedule is 3.67 bits at 16 bits ($n=4$) and 3.52 bits at 32 bits ($n=8$). Both are close to the paper's 4 bits. For $\sigma(x)$ the guaranteed error at the same schedule is 0.0 bits. The guarantee depends strongly on the node count and on the scale. For $e^{-x}$ at 32 bits it is 19.3 bits with $n=4$, 11.2 bits with $n=6$ and 3.5 bits with $n=8$. For $\sigma(x)$ at 32 bits it is 10.5, 0.4 and 0.0 bits for $n=4$, $6$ and $8$. The claim of about 4 bits therefore holds for the paper's schedule of $e^{-x}$, and it depends on $n$ and $f$ in general. The honest error is 0.0 bits for every GL row.
+  \item \textbf{C3, Pad\'{e}.} The paper's Pad\'{e} errors of 2 and 4 bits are not reproduced in the same setting. Our $m=3$ approximant reaches 0.76 bits for $e^{-x}$ and 0.16 bits for $\sigma(x)$ at 16 bits, both below the paper's 2 bits. At 32 bits, the orders we tested ($m\le4$) give 8.9 bits for $e^{-x}$ and 5.1 bits for $\sigma(x)$, against the paper's 4 bits. The artifact uses degree 5 at 32 bits, which we did not test, so the 32-bit comparison is partial.
+  \item \textbf{C4, baselines.} The piecewise-linear error of 5 bits is reproduced, because its segment count was chosen to meet the paper's 5-bit target (4.5 to 5.5 bits in R2). The Taylor and lookup errors are not reproduced as stated. The Taylor degree that gives the paper's 4 bits at 16 bits for $e^{-x}$ is $n=6$ in our sweep (3.96 bits), but the table uses the degree chosen for the R2 comparison. The lookup error depends on the table size and on whether the table is decomposed into subtables, as the paper's lookups are. Our lookup is a single table of $2^{s}$ entries, which explains the larger error of 4 to 7 bits.
+\end{itemize}
+
+\section{Cost at matched accuracy}\label{sec:repro-cost}
+Route R2 also measures what each method costs when it meets the same error target. The target is defined as in the E6 run: $\varepsilon$ is the smaller of the best Pad\'{e} and the best GL guaranteed error at the same scale, with a floor of two units in the last place. The \emph{ours} row is the cheapest piecewise polynomial (PWP) configuration, selected for UltraHonk gates, whose honest maximum error does not exceed $\varepsilon$. The sigmoid rows use the symmetric PWP of Section~\ref{sec:methods} (sigmoid by symmetry). The ours row is selected for UltraHonk, so its R1CS count is that of the UltraHonk choice, not of a separate R1CS optimum (Chapter~\ref{ch:evaluation}).
+
+\begin{table}[t]
+  \centering
+  \caption{Cost of three methods at the settings of Table~\ref{tab:repro-errors} (R2, \texttt{bench\_e6.csv}). R1CS is the Circom constraint count for one evaluation. UH/call is the UltraHonk gate count per evaluation for a batch of 100 (total divided by 100). Prove/call is the \texttt{bb prove} time per evaluation in a batch of 100. GL uses the paper's node schedule. Error is the honest error, with the guaranteed error in parentheses where it differs.}
+  \label{tab:cost}
+  \footnotesize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Function, bits & Method & Error (bits) & R1CS & UH/call & Prove/call (ms) & R1CS vs ours \\
+    \midrule
+    $e^{-x}$, 16 & Ours PWP ($s{=}0$, $d{=}6$) & 0.29 & 156 & \textbf{43.8} & 0.94 & 1 \\
+    & Pad\'{e} ($m{=}3$) & 0.76 & 347 & 63.6 & 0.94 & 2.2 \\
+    & GL ($n{=}4$) & 0.0 (3.67) & 1076 & 116.5 & 1.30 & 6.9 \\
+    \addlinespace
+    $\sigma(x)$, 16 & Ours sym.\ PWP ($s{=}0$, $d{=}4$) & 0.50 & 165 & \textbf{47.1} & 0.97 & 1 \\
+    & Pad\'{e} ($m{=}3$) & 0.16 & 335 & 64.6 & 1.12 & 2.0 \\
+    & GL ($n{=}4$) & 0.0 & 1956 & 148.9 & 1.63 & 11.9 \\
+    \addlinespace
+    $e^{-x}$, 32 & Ours PWP ($s{=}2$, $d{=}6$) & 1.44 & 337 & \textbf{89.2} & 1.32 & 1 \\
+    & Pad\'{e} ($m{=}4$) & 8.89 & 655 & 87.0 & 1.26 & 1.9 \\
+    & GL ($n{=}8$) & 0.0 (3.52) & 2282 & 162.1 & 1.82 & 6.8 \\
+    \addlinespace
+    $\sigma(x)$, 32 & Ours sym.\ PWP ($s{=}1$, $d{=}6$) & 0.95 & 404 & \textbf{81.4} & 1.26 & 1 \\
+    & Pad\'{e} ($m{=}4$) & 5.13 & 644 & 93.7 & 1.30 & 1.6 \\
+    & GL ($n{=}8$) & 0.0 & 4264 & 258.3 & 2.27 & 10.6 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\cref{tab:cost} supports three findings. First, at 16 bits the UltraHonk gate counts per evaluation of the ours rows are 31\% (for $e^{-x}$) and 27\% (for $\sigma(x)$) below the Pad\'{e} rows. Second, at 32 bits the ours row for $\sigma(x)$ is 13\% below Pad\'{e}, whereas for $e^{-x}$ it is 2.6\% above Pad\'{e} (89.2 against 87.0 gates). The $e^{-x}$ comparison is therefore not a win for ours, although its error is 7.5 bits lower than that of the tested Pad\'{e} setting (1.44 bits against 8.89 bits). Third, GL costs 1.8 to 3.2 times the UltraHonk gates of the ours rows, and 6.8 to 11.9 times their R1CS constraints. In the R1CS comparison the Pad\'{e} rows cost 1.6 to 2.2 times as many constraints as the ours rows.
+
+The prover times per call are close for ours and Pad\'{e} (0.94 to 1.32 ms against 0.94 to 1.30 ms), and GL is 1.4 to 1.8 times slower than ours. The per-call times of R2 are of the same order as those of R1 (0.82 to 1.26 ms in Table~\ref{tab:artifact}), which indicates that the two routes time the same kind of circuit. The absolute values of R2 should not be compared with the paper's times, which were measured on a different machine and with a different \texttt{bb} version.
+
+At 32 bits, the Pad\'{e} rows of Table~\ref{tab:cost} do not reach the target $\varepsilon$ (their errors of 8.89 and 5.13 bits exceed the target), so they are the cheapest tested Pad\'{e} settings rather than matched ones. At 16 bits, the ours and Pad\'{e} rows meet their target for both functions. The GL rows meet it for $\sigma(x)$ under the guaranteed error, but for $e^{-x}$ the guaranteed error of every node count tested ($n\in\{4,6,8\}$) is above the target. These caveats are part of the verdict below.
+
+\section{Verdict}\label{sec:repro-verdict}
+\cref{tab:verdict} summarises the verdict for each claim. The categories are ``reproduced'' (the claim holds within the stated tolerance), ``partly'' (the claim holds for some settings or in some form), ``not reproduced'' (the claim does not hold under the settings used) and ``not tested''.
+
+\begin{table}[t]
+  \centering
+  \caption{Verdict per claim of Chapter~\ref{ch:paper}. Evidence refers to the tables of this chapter.}
+  \label{tab:verdict}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X}
+    \toprule
+    Claim & Verdict & Evidence and comment \\
+    \midrule
+    C1 & Reproduced in scale and ranking; values lower & All 16 cells are 6 to 32\% below the paper (Table~\ref{tab:artifact}). Pad\'{e} is the fastest at 16 bits in both sources. \\
+    C2 & Partly & $e^{-x}$ GL guarantee about 3.5 bits at the paper's schedule; $\sigma(x)$ 0.0 bits; depends on $n$ and $f$ (Table~\ref{tab:repro-errors}). \\
+    C3 & Partly & Pad\'{e} orders $m\le4$ give 0.16 to 0.76 bits at 16 bits and 5.1 to 8.9 bits at 32 bits; the paper's 2 and 4 bits are not matched in the same setting. \\
+    C4 & Partly & PWL 5 bits reproduced; Taylor and lookup depend on the degree and table size, which the paper does not state. \\
+    C5 & Not reproduced & 32-bit lookups take 1.00 to 1.07 ms, against 1.46 to 1.48 ms in the paper. \\
+    C6 & Not reproduced under the artifact's settings & Pad\'{e} against Taylor is about 1.07 times at both domains, against the paper's 1.7 times. \\
+    C7 & Not tested & Depth is not compared; our depth includes range reduction. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The reproduction verdict is therefore as follows. The prover-time results of Table~2 reproduce in scale and in ranking at 16 bits, with lower values on the authors' artifact. The paper's GL error claim holds for $e^{-x}$ at the paper's node schedule, but its guarantee depends on the node count and the scale, and it does not hold for $\sigma(x)$ under the same schedule. The Pad\'{e} and baseline error claims cannot be confirmed as stated, because the paper does not release its error script or the parameters that produced its values. Two claims are not reproduced: the 32-bit lookup slow-down and the 1.7 times speed-up of Pad\'{e} over Taylor.
+
+Two further reproduction problems are documented here, because they affect anyone who repeats the study.
+\begin{itemize}
+  \item \textbf{Pinned versions fail.} The artifact's appendix names \texttt{nargo} 1.0.0-beta.21 and \texttt{bb} 5.0.0. With these binaries, \texttt{bb prove} fails for every run of the sigmoid circuits (40 of 40 runs) with the message ``error converting into field Circuit::opcodes.'' The failure occurs before a proof is written, so no timing from those runs is reported. The reproduction uses \texttt{nargo} 1.0.0 and \texttt{bb} 6.0.0 instead. The pairing that the appendix states does not work on the binaries downloaded for this study.
+  \item \textbf{No error script.} The artifact contains no script that computes the error bits of Table~2. The authors' appendix states that the accuracy numbers were computed by hand. Our honest error for the artifact's circuits is 0.54 to 0.88 of one fixed-point unit for every configuration (\texttt{err\_summary.csv}). This is the error of the approximation at quantisation level, not the paper's error-bit metric, and it is not comparable with Table~2.
+  \item \textbf{Version redirect.} The paper and the appendix cite Zenodo record 20246456. Its API redirects to version 21706296, which is the version used here. The earlier version may differ, and the results of this section apply to the later one only.
+\end{itemize}
+
+\section{Threats to validity of the reproduction}\label{sec:repro-threats}
+\begin{itemize}
+  \item \textbf{Hardware.} The paper used an Apple M3 Pro with 12 cores. We used an Intel Core i7-1360P with 16 threads. The absolute times are therefore not comparable across the two machines. The report compares ratios within one source, and it compares the two routes only in scale.
+  \item \textbf{Toolchain versions.} The paper does not state its Noir or Barretenberg versions. The reproduction uses \texttt{bb} 6.0.0, which is newer than the version that the artifact's appendix names as its pinned version (5.0.0), and the pinned version failed on this machine (above). A different \texttt{bb} version can change the gate counts and the times.
+  \item \textbf{Parameter choices.} The paper omits the Pad\'{e} order, the Taylor degree, the GL node count and the lookup table size. R1 uses the artifact's presets, and R2 uses a sweep. Both are our choices, and a different choice can change the error and the cost. The R2 Taylor degree of 9 at 16 bits, for example, is larger than the artifact's degree of 5, so its error is smaller.
+  \item \textbf{Re-implementation.} R2 is a re-implementation in our IR and is not the authors' code. Its circuits differ in structure: our lookup is a single table, and our GL check uses the bounds of Section~\ref{sec:gl-honest}. The R2 results therefore test the methods, not the paper's code.
+  \item \textbf{Witness randomness.} The artifact's generators draw inputs from an unseeded random source. Each configuration was run five times with one witness per run, and the reported time is the median. One lookup configuration failed once during generation with an index error, and it was rerun with the same settings. Its successful rows are in the results.
+  \item \textbf{Error metric.} The paper's error bits are not defined in the artifact. R2 uses the mixed error on a fixed grid, which is our definition (Chapter~\ref{ch:evaluation}). The GL guaranteed error depends on the tolerance $\tau$ of our check, so the two GL values in Table~\ref{tab:repro-errors} are not the paper's numbers.
+  \item \textbf{Small circuits.} The circuits of both routes have fewer than $2^{11}$ constraints and $2^{13}$ gates. At that size the proving time is dominated by fixed costs, so differences of a few per cent in time are within the noise of the measurements (median interquartile ranges of 2.8\% for Groth16 and 5.6\% for UltraHonk; Section~\ref{sec:eval-setup}).
+\end{itemize}

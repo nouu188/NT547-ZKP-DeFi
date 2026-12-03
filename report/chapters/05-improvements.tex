@@ -1,0 +1,177 @@
+\chapter{Our Improvements and Extensions}\label{ch:design}
+
+This chapter describes the improvements and extensions that the project adds to the paper of Chapter~\ref{ch:paper}, which is the IMPROVE/EXTEND part of the assignment. Chapter~\ref{ch:reproduction} showed that the paper's Pad\'{e} and GL methods can be reproduced, and that they cost more than a piecewise polynomial on both backends. The improvements below follow from that result. They are: a backend-aware selection of the configuration (Section~\ref{sec:optimizer}); a hybrid of range reduction and piecewise polynomials (Section~\ref{sec:methods}); a hint-and-verify square root with a unique witness; lazy rescaling of fixed-point products; a second proof backend, Groth16 over R1CS, used next to UltraHonk; and three DeFi workloads in which the formula, and not only the approximation, is designed (Section~\ref{sec:workloads}). Section~\ref{sec:fixedpoint} fixes the number representation and the threat model, because every later decision depends on them. Section~\ref{sec:ir} presents the intermediate representation (IR) and its operations. Sections~\ref{sec:horner} and~\ref{sec:methods} describe the polynomial evaluation and the method families, and Section~\ref{sec:optimizer} gives the selection procedure.
+
+\section{Fixed-point model and threat model}\label{sec:fixedpoint}
+A real number $x$ is stored at scale $f$ as the integer $X=\mathrm{round}(x\,2^{f})$, with $f=32$ for the primitives unless stated. Integers are elements of $\mathbb{F}_p$, where $p\approx 2^{254}$. Every intermediate integer must satisfy $|v|<2^{250}$. The IR checks this bound with interval arithmetic at build time, and a circuit that violates it is rejected rather than emitted. The shift $a\gg s$ denotes $\lfloor a/2^{s}\rfloor$, so negative values round toward minus infinity, which is the same rule in the interpreter and in both circuits. Domains are half-open, $[a,b)$. For an input range $[X_{lo},X_{hi})$, the reduced input is $U=X-X_{lo}\in[0,2^{n})$ with $n=\mathrm{len}(X_{hi}-X_{lo}-1)$, where $\mathrm{len}(z)$ is the number of binary digits of $z\ge 1$.
+
+\paragraph{Threat model.} The prover chooses every witness value, including the hints that supply quotients, square roots and logarithms. The verifier only checks that the constraints hold. A method is therefore accepted only under two conditions. First, each hint must be pinned by range checks or identities, so that a tampered hint is rejected. Second, its error over the domain must be within the target. These two conditions are tested separately: Chapter~\ref{ch:implementation} describes the tamper test for the first, and Chapter~\ref{ch:evaluation} reports the error for the second.
+
+A consequence of the first condition is that the honest-prover error and the guaranteed error can differ. For the exp method with the GL inner check, a malicious prover can shift the output by the check tolerance, so the guaranteed error is larger than the error that an honest prover shows. The evaluation reports both values (Section~\ref{sec:gl-honest}).
+
+Correctness also includes the rounding direction. A circuit that rounds in the prover's favour can pay out more than the exact amount, and a formula that subtracts nearly equal numbers can lose all its significant digits. Both are treated as design inputs in Section~\ref{sec:workloads}, not as afterthoughts.
+
+\section{Intermediate representation}\label{sec:ir}
+A circuit is a list of nodes. Each node carries an integer interval, a multiplicative depth and one operation from \cref{tab:ir}. The same list drives three consumers. A bit-exact interpreter gives the reference outputs and the error values. A Circom emitter produces the R1CS for Groth16, and a Noir emitter produces the ACIR for UltraHonk. The interpreter also checks every constraint of the list. The R1CS cost is predicted from \cref{tab:ir} before compilation, and the prediction is compared with the compiled count in \cref{sec:impl-crosscheck}.
+
+\begin{figure*}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\begin{tikzpicture}[
+    box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, font=\footnotesize, fill=white, minimum height=9mm},
+    arr/.style={-{Stealth[length=2mm]}, thick},
+  ]
+    \node[box, minimum width=3.6cm] (fit) at (0,0) {Coefficient fitting\\(mpmath, 60 digits)};
+    \node[box, minimum width=3.6cm] (ir) at (4.6,0) {IR builder\\(intervals, depth)};
+    \node[box, minimum width=4.4cm] (int) at (9.4,1.4) {Bit-exact interpreter\\(reference values)};
+    \node[box, minimum width=4.4cm] (circ) at (9.4,0) {Circom emitter\\(R1CS, Groth16)};
+    \node[box, minimum width=4.4cm] (noir) at (9.4,-1.4) {Noir emitter\\(ACIR, UltraHonk)};
+    \node[box, minimum width=4.0cm] (err) at (14.6,1.4) {Error metrics\\($e_{\mathrm{mix}}$, error bits)};
+    \node[box, minimum width=4.0cm] (rc) at (14.6,0) {Constraints and\\Groth16 times};
+    \node[box, minimum width=4.0cm] (ug) at (14.6,-1.4) {Gates and\\UltraHonk times};
+    \node[box, minimum width=3.6cm, dashed] (opt) at (4.6,-2.6) {Optimizer over family,\\$s$, $d$, mode};
+    \draw[arr] (fit.east) -- (ir.west);
+    \draw[arr] (ir.east) -| (int.west);
+    \draw[arr] (ir.east) -- (circ.west);
+    \draw[arr] (ir.east) -| (noir.west);
+    \draw[arr] (int.east) -- (err.west);
+    \draw[arr] (circ.east) -- (rc.west);
+    \draw[arr] (noir.east) -- (ug.west);
+    \draw[arr, dashed] (opt.north) -- (ir.south);
+    \node[draw, dashed, rounded corners=2pt, fit=(circ)(noir), inner sep=4pt] (cc) {};
+    \node[font=\footnotesize, anchor=north] at (cc.south) {cross-check against the interpreter};
+  \end{tikzpicture}}
+  \caption{One IR, three consumers. The interpreter gives reference values and error metrics. The emitters give R1CS and ACIR circuits, whose outputs are checked against the interpreter (dashed box). The optimizer (dashed) selects the configuration that is cheapest for each backend, using the constraint and gate counts reported by the emitters.}
+  \label{fig:overview}
+\end{figure*}
+
+\cref{tab:ir} lists the operations. Each one has a precise integer semantics, so the interpreter and both circuits compute the same value. The R1CS column is the predicted cost, and the UltraHonk column says how the operation is realised in Noir.
+
+\begin{table*}[t]
+  \centering
+  \caption{IR operations, their semantics, predicted R1CS cost and UltraHonk realization. $a$, $b$ are nodes; $w$, $s$, $n$ are static integers; $\mathrm{len}(z)$ is the number of binary digits of $z\ge 1$; $\mathrm{OFF}$ is the smallest multiple of $2^{s}$ that makes $a+\mathrm{OFF}\ge 0$.}
+  \label{tab:ir}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\textwidth}{!}{\begin{tabular}{llcl}
+    \toprule
+    Operation & Semantics & R1CS & UltraHonk (Noir) \\
+    \midrule
+    \texttt{input} & private input, range checked & $\mathrm{len}(\mathrm{hi}-\mathrm{lo})$ & range check \\
+    \texttt{add}, \texttt{lin} & $\sum_i c_i a_i + c_0$ & 0 & native field ops \\
+    \texttt{mul} & $ab$ & 1 & multiplication gate \\
+    \texttt{trunc} & $\lfloor a/2^{s}\rfloor$ & $\mathrm{len}(a+\mathrm{OFF})$ & quotient helper, bounded by bit-size assert \\
+    \texttt{split} & $(\lfloor a/2^{w}\rfloor,\ a\bmod 2^{w})$ & $n$ & quotient helper, bit-size assert \\
+    \texttt{range\_check} & $0\le a<2^{n}$ & $n$ & bit-size assert \\
+    \texttt{bits} & $n$ boolean digits of $a$ & $n$ & unconstrained, boolean asserts \\
+    \texttt{lut} & $\mathrm{col}_j[\mathrm{idx}]$, $\mathrm{idx}<2^{s}$ & $2^{s}-2+s$ & constant array read by index \\
+    \texttt{hint} & unconstrained witness, then range check & range check & unsafe call, then range check \\
+    \texttt{assert\_eq} & $a=b$ & 0 & equality constraint \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+The interval rules propagate integer bounds through the graph. Addition, subtraction and multiplication are exact on intervals. Truncation floors both ends. A \texttt{lut} gives the minimum and maximum of its column. A \texttt{hint} gives its declared interval, and the builder always adds a range check on it. These bounds set the bit widths of every range check and the $2^{250}$ limit. Because they are static, the number of constraints is known before compilation.
+
+\section{Polynomial evaluation}\label{sec:horner}
+Let $p(t)=\sum_{k=0}^{d}c_k t^{k}$, and let $T$ hold $t$ at scale $f_t$. Write $\tilde c^{(s)}_k=\mathrm{round}(c_k 2^{s})$ for the coefficient quantised at scale $s$. Horner's rule in fixed point is
+\begin{equation}\label{eq:horner}
+  a_d=\tilde c^{(S)}_d,\qquad
+  a_k=\Big\lfloor\frac{a_{k+1}\,T}{2^{\rho_k}}\Big\rfloor+\tilde c^{(S_k)}_k,\qquad
+  y=\Big\lfloor\frac{a_0}{2^{\,S_0-f_o}}\Big\rfloor,
+\end{equation}
+where $f_o$ is the output scale, $S=f_o+g$ with $g$ guard bits, $S_k$ is the scale of $a_k$, and $\rho_k$ is the truncation applied to the product. This is the scheme worked through in Section~\ref{sec:primer}, with $g$ extra guard bits.
+
+Two rescaling modes are supported. In \emph{naive} mode $\rho_k=f_t$ after every product, so $S_k=S$ throughout. In \emph{lazy} mode the truncation is deferred and applied only when the next product would exceed a 240-bit budget. The scale $S_k$ then grows, and each coefficient is quantised at the finer scale current when it is added. Lazy rescaling therefore lowers the number of truncations, but each truncation then acts on a wider value, and its cost grows with that width. Lazy mode is cheaper at low degree and can be more expensive at high degree. The measured trade-off is in \cref{sec:res-ablation}. Every truncation is a range-checked quotient, and the schedule is fixed statically, so the three consumers apply identical truncations.
+
+Estrin evaluation is not used, because the SNARK cost depends on the number of multiplications and not on their depth. The depth is reported only as a secondary metric.
+
+\section{Method families}\label{sec:methods}
+Each family takes an input $x$ at scale $f$ on a domain and returns $y$ at scale $f$, unless stated. The families are listed from the simplest to the most elaborate.
+
+\paragraph{Lookup table (LUT).} The top $s$ bits of $U$ select one of $2^{s}$ segments, and the table stores the value at each segment midpoint. There is no interpolation, so the error is set by the segment width. The table costs about $2^{s}$ constraints in R1CS.
+
+\paragraph{Piecewise polynomial (PWP).} The segment index selects a row of $d+1$ coefficients, which the circuit reads from a lookup. The segment polynomial is evaluated by Equation~\eqref{eq:horner} in the centred variable $t=\mathrm{low}-2^{w-1}$, where $w=n-s$ and $\mathrm{low}$ is the low $w$ bits of $U$. The coefficients interpolate $f$ at the $d+1$ Chebyshev nodes of each segment, computed at 60 digits. This is a near-minimax choice. With $s=0$ the method is a global polynomial (GPOLY), which is the baseline with no segments.
+
+\paragraph{Range reduction for exp.} Any $x=k\ln 2+r$ with $r\in[-\tfrac12,\tfrac12)$ gives
+\begin{equation}\label{eq:exprr}
+  e^{x}=2^{k}\,e^{r}.
+\end{equation}
+The prover supplies $k$ as a hint computed from a coarse copy of $X$. The circuit forms $R=2^{g}X-kL_g$ with $L_g=\mathrm{round}(\ln 2\cdot 2^{f+g})$, and it checks that $R$ lies in $[-2^{f+g-1},2^{f+g-1})$. Any $k$ that passes this check gives a valid identity, so the hint chooses the reduction point but does not affect soundness. The factor $e^{r}$ comes from an inner approximant, and $2^{k}$ is the product of bit factors of the offset $k+K$, where $K$ makes the offset non-negative. The output is $y=\lfloor \hat e\,2^{k}/2^{g}\rfloor$ at scale $f$, where $\hat e\approx 2^{f+g}e^{r}$. The inner approximant is a polynomial, a PWP, the Pad\'{e} approximant below, or the GL check below.
+
+\paragraph{Range reduction for ln.} For $x=2^{h-f}m$ with $m\in[1,2)$,
+\begin{equation}\label{eq:lnrr}
+  \ln x=\ln m+(h-f)\ln 2.
+\end{equation}
+The hint $h=\lfloor\log_2 X\rfloor$ gives the exponent. The circuit scales $X$ by $2^{H_{\max}-h}$ and range checks that the result $T$ lies in $[2^{H_{\max}},2^{H_{\max}+1})$, where $H_{\max}$ is the largest possible $h$. It then evaluates $\ln(\tfrac32+m')$ with $m'=T/2^{H_{\max}}-\tfrac32\in[-\tfrac12,\tfrac12)$ by the inner method. Range reduction is required for ln over $[2^{-8},2^{16})$, because a single polynomial over 24 octaves is infeasible (Section~\ref{sec:res-ablation}).
+
+\paragraph{Square root by hint and verification.} With $N=X\,2^{f}$, the prover supplies $Y=\lfloor\sqrt{N}\rfloor$, and the circuit checks $0\le N-Y^{2}$ and $0\le Y^{2}+2Y-N$. Together these checks force $Y=\lfloor\sqrt N\rfloor$, so $Y$ is $\sqrt{x}\,2^{f}$ at scale $f$ and the witness is unique. Polynomial and LUT square roots never met either target in the sweep.
+
+\paragraph{Sigmoid by symmetry.} For $x\ge 0$ let $a=x$, and for $x<0$ let $a=|x|-2^{-f}$. The one-unit shift keeps $a$ inside the table domain and changes $\sigma$ by at most $2^{-f}/4$. A PWP $p$ approximates $\sigma$ on $[0,A)$, and
+\begin{equation}\label{eq:sig}
+  \sigma(x)=\begin{cases}p(a), & x\ge 0,\\ 1-p(a), & x<0,\end{cases}
+\end{equation}
+where the sign bit is a constrained split. The variant \texttt{expdiv} instead computes $p(a)=2^{2f}/(2^{f}+E)$, with $E\approx e^{-a}$ from range reduction and the quotient proven by a hint and a remainder check.
+
+\paragraph{Pad\'{e} approximant.} For $|r|\le\tfrac12$, $e^{r}\approx P_m(r)/Q_m(r)$, where $P_m$ and $Q_m$ form the $(m,m)$ Pad\'{e} approximant of the Taylor series of $e^{r}$ at zero. The quotient is supplied as a hint and checked with a remainder, so the circuit pays one division per evaluation.
+
+\paragraph{Gauss--Legendre quadrature and inverse check.} For $y>0$, substitution in $\int_1^{y}dt/t$ with an $n$-point Gauss--Legendre rule on $[-1,1]$ (nodes $\xi_i$, weights $w_i$) gives
+\begin{equation}\label{eq:gl}
+  \ln y\approx\sum_{i=1}^{n} w_i\,\frac{y-1}{2+(y-1)(1+\xi_i)}.
+\end{equation}
+Each term is a division with a remainder check. For the exp inner, the prover supplies $\hat y\approx e^{r}$ by a hint, and the circuit evaluates Equation~\eqref{eq:gl} at $\hat y$ and checks $|\ln\hat y-r|\le\tau$ with $\tau=2^{-(f-4)}$. For ln, Equation~\eqref{eq:gl} gives $\ln m$ directly. The node and weight constants are stored in 40 fixed-point bits. The inverse check has $n$ divisions and one range check on the residual, which is why its R1CS cost grows with $n$.
+
+\section{Backend-aware selection}\label{sec:optimizer}
+For a function $f$, a domain, a scale $f$ and a target $\varepsilon$, the optimizer searches the families above over $s\in\{0,\dots,8\}$, $d\in\{1,\dots,12\}$ and the two rescaling modes. It solves
+\begin{equation}\label{eq:opt}
+  \theta_b^{\star}=\arg\min_{\theta\in\Theta}\;C_b(\theta)\quad\text{s.t.}\quad e_{\mathrm{mix}}(\theta)\le\varepsilon,
+\end{equation}
+where $\Theta$ is the search space, $C_b$ is the cost on backend $b$, and $e_{\mathrm{mix}}$ is the mixed error defined in Chapter~\ref{ch:evaluation}. The mixed error is absolute for $|y|<1$ and relative otherwise, so one target applies to every function.
+
+A float estimate prunes candidates whose error is clearly above $\varepsilon$. Each surviving candidate is evaluated exactly on the grid of Chapter~\ref{ch:evaluation}. Selection then uses the measured constraint and gate counts from compiling each candidate on both backends. The optimizer also reports the Pareto frontier of cost against error.
+
+A linear model on IR features is fitted to the measured costs (Section~\ref{sec:res-cost}). It predicts R1CS constraints well, with $R^{2}=0.99998$. It predicts UltraHonk gates only with $R^{2}=0.82$, because UltraHonk has fixed overhead, table costs and power-of-two sizing that a linear op count does not capture. The optimizer therefore does not rely on that model for gates. It compiles the candidates and uses the measured gate count.
+
+The design uses the R1CS model as a fast estimate and the compiled count as the decision. The two backends disagree in 10 of the 12 (family, target) combinations tested. Each backend's optimum is also evaluated on the other backend, so the cost of a wrong choice is visible in the results.
+
+\section{DeFi workload designs}\label{sec:workloads}
+
+\subsection{Balancer out-given-in (W1)}\label{sec:w1}
+A weighted pool with balances $B_i$ and $B_o$, weights $w_i$ and $w_o$, and input amount $A_i$ pays
+\begin{equation}\label{eq:balancer}
+  A_o=B_o\Big(1-\big(\tfrac{B_i}{B_i+A_i}\big)^{w}\Big),\qquad w=w_i/w_o.
+\end{equation}
+Balancer caps the input at $A_i\le 0.3\,B_i$, and the circuit enforces this as a range check on $3B_i-10A_i$ (92 bits). Evaluated directly, the formula subtracts two nearly equal numbers when $A_i\ll B_i$, so the relative error of $A_o$ is amplified. The \emph{adaptive} variant is the direct formula with the best approximations of the power and the logarithm. It is the baseline of this workload.
+
+The \emph{cancellation-free} form removes the subtraction. Write $u=A_i/(B_i+A_i)$ and $v=w\,u\,L(u)$, where $L(u)=-\ln(1-u)/u$. Then $1-b^{w}=1-e^{-v}=v\,H(v)$ with $H(v)=(1-e^{-v})/v$, so
+\begin{equation}\label{eq:cancelfree}
+  A_o=\lfloor B_o\,v\,H(v)\rfloor.
+\end{equation}
+$L$ and $H$ are PWPs at scale 64, and $u$ and $v$ are kept at scale 100. The two functions are smooth and bounded, so no subtraction of nearly equal values remains. The variant costs more constraints than the adaptive formula, because it needs two approximations and a division for $u$.
+
+The \emph{safe} variant returns
+\begin{equation}\label{eq:safe}
+  A_o'=A_o-\lceil\delta A_o\rceil,\qquad \delta=18447/2^{64}\approx 1.0\times 10^{-15},
+\end{equation}
+which underpays by at most about $\delta$ relative to the exact value. The margin $\delta$ is four times the largest relative error on a separate validation set. It is therefore validated, not proven.
+
+\subsection{Uniswap v3 tick pricing (W2)}\label{sec:w2}
+The square-root price is
+\begin{equation}\label{eq:tick}
+  \sqrt{1.0001^{t}}\cdot 2^{96}=e^{x}\,2^{96},\qquad x=t\,\tfrac{\ln 1.0001}{2},
+\end{equation}
+for a tick $t$ in $[-887272,887272]$. The \emph{port} follows TickMath's bit-product algorithm at Q96. TickMath multiplies a Q128 ratio by 128-bit constants, and the product of two Q128 values can reach $2^{256}$, which exceeds $p\approx 2^{254}$. The port therefore uses Q96 constants, $\texttt{Q128}\gg 32$, so every product stays below $2^{192}$, and it truncates after each of the 20 bit steps. The reciprocal for positive ticks is computed by long division.
+
+The \emph{ours} circuit computes $x$ at scale 110 and applies range reduction with a PWP inner and output scale 96, rounding up as TickMath does. Because the reduced input has scale 118, lazy rescaling lets the Horner scale grow past the field budget, so this circuit uses naive rescaling. The chosen configuration is $s=8$, $d=8$, which is the cheapest in the W2 search that keeps the guard-precision error below $2^{-90}$ on the sample.
+
+\subsection{Black--Scholes call (W3)}\label{sec:w3}
+The call price of Equation~\eqref{eq:bs} needs four non-polynomial pieces: $\ln(S/K)$, $\sqrt{T}$, $\Phi(d_1)$ and $\Phi(d_2)$. The design has four choices, and each one follows from a bound on the inputs.
+
+\paragraph{Input domain and bounds.} The spot $S$ and strike $K$ are integers in $[1,10^{6}]$, and the circuit asserts $0.5\le S/K\le 2$ by range checks on $2S-K$ and $2K-S$ (21 bits each). The volatility, time and rate are fixed-point values at scale 48, with $\sigma\in[0.2,2]$, $T\in[7/365,1]$ and $r\in[0,0.1]$. With $|\ln m|\le\ln 2$, $\sigma\sqrt{T}\ge 0.0277$, $r/\sigma\le 0.5$ and $\sqrt{T}\le 1$, the value $d_1$ lies in $[-25.0,26.5]$, and $|d_2|\le|d_1|+\sigma\sqrt{T}<29$. Hence $|d_{1,2}|<32$ on every valid input. The circuit range-checks the offset quotient to lie in $[0,2^{f+6})$, so a quotient outside $|d|<32$ has no valid witness, and the prover cannot use one.
+
+\paragraph{Offset division.} The quotient $d_1=(\mathrm{num})/(\sigma\sqrt T)$ is computed by a hint on the non-negative numerator $\mathrm{num}+32\,\sigma\sqrt{T}$, which the circuit asserts is non-negative. The offset of $32$ standard deviations makes the numerator non-negative, so the division and its remainder check are exact for every valid input. The same range check on $q-\sigma\sqrt{T}$ gives $d_2$. The division is the only hint for $d_{1,2}$, and it has a unique witness.
+
+\paragraph{Symmetric fold for $\Phi$.} The normal distribution function is evaluated by the same symmetric fold as the sigmoid (Equation~\eqref{eq:sig}). For $d\ge 0$ the value is $p(|d|)$, where $p$ is a PWP that approximates $\Phi$ on $[0,32)$ with $s=8$ and $d=6$. For $d<0$ the value is $1-p(|d|)$, because $\Phi(-a)=1-\Phi(a)$. The generic helper \texttt{sym\_fold\_core} performs the fold for any function on a symmetric domain. The two alternatives are a LUT with $s=10$ inside the fold and a logistic shortcut $\Phi(x)\approx\sigma(1.702x)$.
+
+\paragraph{Sub-function budgets.} Each piece is chosen by the smallest $(s,d)$ that meets a standalone error of $2^{-40}$ on the grid. The search gives $\ln m$ on $[0.5,2]$ by PWP with $s=8$, $d=4$ (812 standalone constraints), $e^{-rT}$ on $[-0.1,0]$ by PWP with $s=5$, $d=3$ (329 constraints), $\sqrt{T}$ by the exact hint, and $\Phi$ by the fold with $s=8$, $d=6$ (1415 constraints). The composed circuit has the costs reported in Section~\ref{sec:res-bs}.
+
+The design deliberately does not clamp the price. A negative value would be a false price, so the output is signed and the accuracy is reported on the signed value.

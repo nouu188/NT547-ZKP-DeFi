@@ -1,0 +1,102 @@
+\chapter{Glossary}\label{app:glossary}
+{\small
+\begin{description}[leftmargin=4.2cm, style=nextline, font=\normalfont\bfseries, itemsep=2pt, topsep=4pt]
+  \item[ACIR] Abstraction Circuit Intermediate Representation: the opcode format that Noir compiles to and that Barretenberg proves.
+  \item[AMM] Automated market maker: an exchange that prices trades with a formula over pool reserves, not an order book.
+  \item[Artifact] The code, scripts and parameter presets that the authors released with the paper (Zenodo record 20246456; the latest version used here is 21706296).
+  \item[Balancer] An AMM whose weighted pools price trades with a power law of the reserves.
+  \item[Barretenberg (\texttt{bb})] The proving library and binary that produces UltraHonk proofs.
+  \item[Black--Scholes] The closed-form price of a European option, which needs $\ln$, $\sqrt{\cdot}$ and the normal distribution.
+  \item[BN254] An elliptic curve whose scalar field has about $2^{254}$ elements; the field of the circuits in this report.
+  \item[Cancellation] Loss of significant digits when two nearly equal numbers are subtracted.
+  \item[Chebyshev nodes] Points that give a near-minimax polynomial interpolant on an interval.
+  \item[Circom] A language for R1CS circuits, with a compiler that produces constraints and a witness generator.
+  \item[CORE ranking] The conference ranking of the Computing Research and Education (CORE) portal (portal.core.edu.au). USENIX Security is ranked A* there.
+  \item[Constraint] An equation over the field that a proof must satisfy; in R1CS, a product of two linear forms equals a third.
+  \item[DeFi] Decentralized finance: financial services implemented as smart contracts.
+  \item[Field] A set of integers modulo a prime $p$, with addition and multiplication that wrap around.
+  \item[Fixed-point number] An integer $X$ that represents the real $X/2^{f}$ at scale $f$.
+  \item[Gate] The basic unit of an UltraHonk circuit, counted by \texttt{bb gates}.
+  \item[Gauss--Legendre (GL) quadrature] A numerical integration rule with optimal nodes; used here to write $\ln y$ as a sum of rational terms.
+  \item[Groth16] A succinct proof system for R1CS with a constant-size proof and a per-circuit trusted setup.
+  \item[Guaranteed error] The error bound that the circuit enforces, which a malicious prover could reach within the tolerance of a check. For GL it is larger than the honest error.
+  \item[Hint] A value supplied by the prover without a constraint, which the circuit then checks with range checks or identities.
+  \item[Honest error] The error of the output that a prover computes by following the circuit's honest witness.
+  \item[IR] Intermediate representation: the list of integer operations from which the interpreter and both emitters are built.
+  \item[Lazy rescaling] A mode in which truncations are deferred until the field budget requires them.
+  \item[LUT] Lookup table: a constant array read by index; here, a table of segment values.
+  \item[Lookup argument] A proof that every value in a column appears in a fixed table.
+  \item[Mixed error] The error $|\hat y-y|/\max(1,|y|)$: absolute below 1, relative above.
+  \item[Naive rescaling] A mode that truncates after every multiplication.
+  \item[Noir] A language for ACIR circuits, with a compiler (\texttt{nargo}).
+  \item[Overpay] A trade in which a circuit outputs more than the exact amount, which the protocol would then pay out.
+  \item[Padé approximant] A rational function $P_m/Q_m$ that matches a power series to a given order.
+  \item[Powers of Tau] A public or local setup file from which Groth16 keys are derived.
+  \item[Prover and verifier] The party that creates a proof, and the party that checks it.
+  \item[PWP] Piecewise polynomial: a separate polynomial on each segment of the input domain.
+  \item[Q64.96] A 160-bit fixed-point format with 96 fractional bits, used for Uniswap square-root prices.
+  \item[Range check] A proof that a value lies in $[0,2^{n})$.
+  \item[Range reduction] Writing the argument as a multiple of a constant plus a small remainder, for example $x=k\ln 2+r$.
+  \item[R1CS] Rank-1 constraint system: the constraint form that Groth16 proves.
+  \item[Reproduction] Running the authors' code or an independent implementation of the same setting, and comparing the results with the published values. This report uses two routes (R1 artifact, R2 re-implementation).
+  \item[Safe rounding] A deliberate underpayment by a small margin $\delta$ that removes overpayments.
+  \item[Scale] The number $f$ of fractional bits in a fixed-point encoding; one unit in the last place is $2^{-f}$.
+  \item[Sigmoid] The logistic function $\sigma(x)=1/(1+e^{-x})$.
+  \item[Smart contract] A program stored on a blockchain and executed identically by every node.
+  \item[snarkjs] The JavaScript tool that runs Groth16 and PLONK setup, proving and verification for Circom circuits.
+  \item[Succinct proof] A proof that is short and fast to verify, even for a large computation.
+  \item[Tick] An integer index of a Uniswap v3 price, with price $1.0001^{t}$.
+  \item[Trusted setup] Secret randomness used to create proving keys; its compromise can break soundness.
+  \item[Truncation] A division by a power of two, rounding down, implemented in a circuit by a hint and a range check.
+  \item[UltraHonk] The proof system of Barretenberg that proves ACIR circuits, with a universal setup and no per-circuit ceremony.
+  \item[Witness] The vector of all wire values, including the hints, that satisfies a circuit.
+  \item[Zero-knowledge proof] A proof that convinces a verifier of a statement without revealing why it is true.
+\end{description}
+}
+
+\chapter{Experiment log summary}\label{app:log}
+This appendix summarises the entries of \texttt{notes/experiments.md}, which records the runs that followed the design. Each run's raw output is in \texttt{code/results/}, and the logs of the benchmark drivers are in \texttt{code/results/logs/}. The E1 to E4 runs are recorded in those logs and in the CSV files, and they have no separate entry in the notes file.
+
+\begin{table}[t]
+  \centering
+  \caption{Experiment log summary (from \texttt{notes/experiments.md}, dated 2026-12-03 and 2026-12-04; the R1 artifact runs are recorded in \texttt{code/artifact/results/}). Commands are run from \texttt{code/}.}
+  \label{tab:log}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X}
+    \toprule
+    Run & Goal and command & Outcome \\
+    \midrule
+    C1 & Mixed error metric and composable cores; regression snapshot before and after the refactor & 98 tests passed, 2 expected failures; the first eight fields of 23 demo rows unchanged \\
+    C3 & Optimizer sweeps (\texttt{bench/sweeps.py --workers 14}) & 1275 buildable configurations and 6 rejected by the $2^{250}$ bound; \texttt{sweep\_r1cs.csv}, \texttt{best\_r1cs.csv}, ablation CSVs \\
+    C5 & W1 and W2 workloads (\texttt{bench/workload\_eval.py --workers 14}) & 22 accuracy rows; \texttt{workloads\_accuracy.csv} and two search CSVs \\
+    C6 & Cancellation-free Balancer variants (\texttt{--only-cancelfree}) & Validation on 15126 trades for the safe margin; 110 tests passed \\
+    W3 & Black--Scholes accuracy (\texttt{--only-bs}) & 2000 random and 84 edge options; 119 tests passed, 2 expected failures \\
+    E5 & Black--Scholes proving (\texttt{bench/run.py --exp E5}) & Four variants pass the correctness gate; 63 s total \\
+    F1 & Rerun of E4 with no overlapping compile & 9 of 10 prove medians changed by more than 10\%, all downward; previous file kept as \texttt{bench\_e4\_run1.csv} \\
+    F2 & Retry of the LUT $s{=}12$ case with an unlimited stack & Compiles for $B=1$ (8283 constraints) and $B=4$ (33132); $B=16$ not retried \\
+    R1 & Authors' artifact (Zenodo 21706296), timed reproduction of Table~2 (\path{code/artifact/analysis/run_matrix.sh}) & 16 configurations, 5 runs each (80 timed proofs, all verified); pinned-version attempt (nargo beta.21, bb 5.0.0) fails in 40 of 40 proves, not reported \\
+    E6 & Re-implementation of the paper's microbenchmark setting (\texttt{bench/repro\_e6.py}) & 80 rows (40 configurations at $B\in\{1,100\}$), all passing the exact check; \texttt{bench\_e6.csv}, \texttt{e6\_summary.txt} \\
+    F3 & Cost-model refit (\texttt{bench/calibrate.py}) & UltraHonk $R^{2}=0.82$; R1CS $R^{2}=0.99998$ on 255 circuits \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section*{Known gaps in the log}
+The notes file has no entries for E1 to E4, so their settings are taken from the benchmark driver and its logs. The F1 entry records that the W1 LUT $s{=}12$ rows failed to compile in both E4 runs. The F2 entry states that the $B=16$ and $B=64$ LUT retries were not run.
+
+\chapter{Statement on AI assistance}\label{app:ai}
+The authors used an AI assistant, Claude Code with Claude models, throughout the project. This appendix states explicitly what the assistant did and what the authors did. A dated record of each working session is kept in \texttt{notes/ai-use-log.md}.
+
+\paragraph{Role of the AI assistant.} Under the authors' direction, the assistant
+\begin{itemize}
+  \item searched the literature and checked bibliographic records against DOI, publisher, arXiv and IACR ePrint pages;
+  \item proposed the experimental design, including the method families, the backend-aware selection and the DeFi workloads;
+  \item wrote the code of the intermediate representation, the Circom and Noir emitters, the reference ports of the on-chain libraries, the benchmark drivers and the tests, and ran the benchmarks;
+  \item drafted the paper, this report, the slides and the study guide, and produced the tables and figures from the result files;
+  \item ran a simulated peer review and a number audit, and revised the text accordingly;
+  \item executed the reproduction runs of Chapter~\ref{ch:reproduction}, namely the authors' artifact under the pinned and the latest versions and the E6 re-implementation, and drafted the reproduction chapter from their result files.
+\end{itemize}
+
+\paragraph{Role of the authors.} The authors set the topic and its required directions (non-polynomial functions in DeFi, lookup versus polynomial approximation, adaptive degree, range reduction and hybrid lookup--polynomial methods) and the reference paper. They decided the scope of the project, including the course-project level, the Black--Scholes extension, and the progress-report format of the presentation. They reviewed the design, the results and the text, and they are responsible for the final content.
+
+\paragraph{Verification.} Every number in the paper and in this report is an output of the scripts in \texttt{code/} and is traced to a result file in \texttt{code/results/} (see \texttt{notes/number-audit.md}). Every circuit was checked against a bit-exact reference model before its numbers were used. The literature matrix (\texttt{notes/literature-matrix.md}) records how each reference was verified; references verified only by their metadata are cited for background statements only.

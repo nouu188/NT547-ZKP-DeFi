@@ -1,0 +1,450 @@
+% NT547 PROGRESS REPORT deck: high-level assertion-evidence Beamer deck (16:9, metropolis).
+% Detailed version for the final presentation: slides/slides-detailed.tex.
+% Build: `make slides` from the project root (writes slides/slides.pdf).
+% Notes version (printable speaking script, slides/slides-notes.pdf):
+%   cd slides && pdflatex -interaction=nonstopmode -jobname=slides-notes '\def\withnotes{1}\input{slides.tex}'
+%   (one run; notes-only output writes no .aux, so no bibtex step)
+% Rules (see .claude/skills/research-slides/SKILL.md):
+%   - Frame title = one full-sentence claim (\claim{}, at most two lines).
+%   - Body = evidence (figure, table, diagram), at most about 20 words of text.
+%   - Detail goes in \note{} speaker notes (about 40-60 s per slide).
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,sectionpage=none]{metropolis}
+\usepackage{appendixnumberbeamer}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+\graphicspath{{figures/}{../paper/figures/}}
+
+% Speaker notes: the clean deck hides notes. The notes build sets `\withnotes`
+% and prints notes only (a printable speaking script).
+\ifdefined\withnotes
+  \setbeameroption{show only notes}
+\fi
+
+% Assertion-evidence helper: \claim{...} sets the full-sentence frame title.
+\newcommand{\claim}[1]{\frametitle{#1}}
+\newcommand{\caveat}[1]{\textcolor{gray!70!black}{\footnotesize #1}}
+
+% Status icons for the progress checklist (full, half, empty circle).
+\newcommand{\done}{\textcolor{green!50!black}{$\checkmark$}}
+\newcommand{\halfdot}{\tikz[baseline=-0.6ex]{\draw[thick] (0,0) circle (0.13); \fill (0,0) -- (90:0.13) arc (90:270:0.13) -- cycle;}}
+\newcommand{\emptydot}{\tikz[baseline=-0.6ex]{\draw[thick] (0,0) circle (0.13);}}
+
+\title{Backend-Aware Approximation of Non-Polynomial Functions in Zero-Knowledge Circuits for DeFi}
+\subtitle{NT547 --- Progress report}
+\author{Duong Phuoc Thinh (23521497), Cao Trinh Thinh (23521493)\\[-2pt]{\small Supervisor: Tran Tuan Dung}}
+\institute{University of Information Technology, VNU-HCM}
+\date{\today}
+
+\setbeamerfont{title}{size=\Large}
+\begin{document}
+
+% 1. Title
+\begin{frame}[plain]
+  \titlepage
+  \note{
+Hello everyone. We are Duong Phuoc Thinh and Cao Trinh Thinh. This is our NT547 progress report, supervised by Tran Tuan Dung.
+
+In about ten minutes I will show what we have built and measured so far. The main question is simple. When a zero-knowledge proof has to compute a curved function, which approximation should we use?
+
+Timing: about 20 seconds. Transition: let us start with a DeFi example that everyone can picture.
+  }
+\end{frame}
+
+% 2. Motivation: DeFi needs exp and ln
+\begin{frame}
+  \claim{DeFi applications must compute exp, ln and square roots}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners, minimum width=3.4cm, minimum height=1.1cm, align=center, font=\small},
+      arr/.style={-{Stealth[length=3mm]}, very thick}]
+    \node[box, fill=blue!8] (bi) {Input reserve $B_i$\\[-1pt]{\scriptsize token A}};
+    \node[box, fill=orange!12, below=0.25cm of bi] (bo) {Output reserve $B_o$\\[-1pt]{\scriptsize token B}};
+    \node[align=center, font=\small, left=2.8cm of bi] (in) {You send\\$A_i$ of token A};
+    \node[align=center, font=\small, right=2.8cm of bo] (out) {You receive\\$A_o$ of token B};
+    \draw[arr] (in) -- (bi.west);
+    \draw[arr] (bo.east) -- (out);
+  \end{tikzpicture}
+
+  \vspace{0.15cm}
+  \[
+    A_o \;=\; B_o\Bigl(1-\bigl(\tfrac{B_i}{B_i+A_i}\bigr)^{w}\Bigr)
+  \]
+  \vspace{0.1cm}
+  {\small Uniswap prices and option prices need the same kind of maths.}
+  \note{
+Let us start with a decentralised exchange. This is a Balancer pool. It holds two tokens, and you can swap one for the other. You send some token A in, and the pool pays you token B out.
+
+The amount you receive comes from the formula on the slide. The formula has a power with a fractional exponent. To compute a power like that, we need the functions exp and ln, and square roots appear in related formulas. Uniswap prices and option prices also depend on this kind of maths.
+
+Timing: about 45 seconds. Transition: the problem is that a zero-knowledge circuit does not have these functions at all.
+  }
+\end{frame}
+
+% 3. Calculator analogy and scale
+\begin{frame}
+  \claim{A zero-knowledge circuit only has $+$ and $\times$, so these functions must be approximated}
+  \centering
+  \begin{tikzpicture}[
+      key/.style={draw, rounded corners, minimum width=0.9cm, minimum height=0.75cm, font=\small},
+      on/.style={fill=blue!15}, off/.style={fill=gray!10, text=gray!60}]
+    % calculator body
+    \draw[rounded corners, fill=gray!20, draw=gray!60, thick] (-2.1,-2.0) rectangle (2.1,2.3);
+    \draw[rounded corners, fill=green!10, draw=gray!60] (-1.7,1.5) rectangle (1.7,2.0);
+    \node[font=\small] at (0,1.75) {$\cdots$};
+    % grey keys (not available)
+    \node[key, off] at (-1.2,0.6) {$e^{x}$};
+    \node[key, off] at (0,0.6) {$\ln$};
+    \node[key, off] at (1.2,0.6) {$\sqrt{\phantom{x}}$};
+    % available keys
+    \node[key, on] at (-0.6,-0.5) {$+$};
+    \node[key, on] at (0.6,-0.5) {$\times$};
+    \node[font=\scriptsize, text=gray!60!black] at (0,-1.4) {only these keys exist};
+  \end{tikzpicture}
+  \hspace{1.2cm}
+  \begin{tikzpicture}
+    \draw[{Stealth[length=3mm]}-{Stealth[length=3mm]}, very thick] (-3.2,0) -- (3.2,0);
+    \node[font=\small\bfseries, anchor=south] at (-3.2,0.15) {more accurate};
+    \node[font=\small\bfseries, anchor=south] at (3.2,0.15) {cheaper proof};
+    \node[font=\small, anchor=north] at (0,-0.15) {the trade-off we study};
+  \end{tikzpicture}
+  \note{
+Think of a zero-knowledge circuit as a calculator with only two keys: plus and times. There is no key for e to the x, for ln, or for square root.
+
+So we must approximate these functions using only plus and times. The grey keys on the picture show what is missing.
+
+There is a trade-off, shown by the scale. A more accurate approximation needs more operations, and then the proof becomes more expensive. A cheaper proof usually means a rougher approximation. Our job is to find the cheapest approximation that is still accurate enough for money.
+
+Timing: about 45 seconds. Transition: there are several standard ways to build such approximations.
+  }
+\end{frame}
+
+% 4. Four techniques
+\begin{frame}
+  \claim{Four common techniques trade accuracy against proof cost}
+  \centering
+  \begin{tikzpicture}[
+      cell/.style={draw, rounded corners, minimum width=5.8cm, minimum height=2.0cm, align=center, inner sep=6pt, font=\small, fill=blue!6}]
+    \node[cell] (a) at (-3.0,0.0) {\textbf{Lookup table}\\[4pt]read the nearest stored value};
+    \node[cell] (b) at ( 3.0,0.0) {\textbf{Piecewise polynomial}\\[4pt]one short polynomial per segment};
+    \node[cell] (c) at (-3.0,-2.5) {\textbf{Range reduction}\\[4pt]shrink the input to a small range};
+    \node[cell] (d) at ( 3.0,-2.5) {\textbf{Hint and verify}\\[4pt]prover gives the answer, circuit checks it};
+  \end{tikzpicture}
+  \note{
+Here are four families of techniques.
+
+The first is a lookup table. We store values at fixed points and read the nearest one. It is simple, but it needs a big table to be accurate.
+
+The second is a piecewise polynomial. We split the input range into segments and use one short polynomial in each. More segments give more accuracy, but also more constraints.
+
+The third is range reduction. We use identities such as e to the x equals two to the k times e to the r, so only a small part needs an approximation. The price is extra range checks.
+
+The fourth is hint and verify. The prover computes the answer and gives it to the circuit, and the circuit only checks it. Checking is much cheaper than computing.
+
+Timing: about 50 seconds. Transition: a paper that inspired us evaluated some of these methods, so let us look at it.
+  }
+\end{frame}
+
+% 5. Goal and objectives
+\begin{frame}
+  \claim{Our goal: measure accuracy and proof cost of each technique on two proof systems}
+  \begin{center}
+    \fbox{\parbox{0.88\textwidth}{\centering\small\textbf{RQ:} Which technique is cheapest at a target accuracy, on each proof system?}}
+  \end{center}
+  \vspace{0.5cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}
+    \centering
+    \fbox{\parbox{0.9\textwidth}{\centering\small\textbf{1}\\[3pt]Compare the techniques}}
+    \column{0.31\textwidth}
+    \centering
+    \fbox{\parbox{0.9\textwidth}{\centering\small\textbf{2}\\[3pt]Find the cheapest accurate choice per system}}
+    \column{0.31\textwidth}
+    \centering
+    \fbox{\parbox{0.9\textwidth}{\centering\small\textbf{3}\\[3pt]Apply to Balancer, Uniswap, Black-Scholes}}
+  \end{columns}
+  \vspace{0.6cm}
+  \begin{center}
+    \caveat{Closest prior work: Sridhar et al.~\cite{sridhar2026efficiently}, one proof system.}
+  \end{center}
+  \note{
+Our research question is on the slide. Which technique is cheapest at a target accuracy, and does the answer change with the proof system?
+
+The closest prior work is by Sridhar and colleagues, published at USENIX Security 2026. They evaluated their method on one proof system only.
+
+So we have three objectives. First, compare the technique families on the same functions. Second, for each proof system, find the cheapest choice that is still accurate. Third, apply the results to three real DeFi formulas: Balancer, Uniswap and Black-Scholes.
+
+Timing: about 50 seconds. Transition: to compare fairly, every circuit must be built in the same way, so we built one pipeline.
+  }
+\end{frame}
+
+% 6. Pipeline
+\begin{frame}
+  \claim{One description of each method compiles to two proof systems and is checked automatically}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners, minimum width=3.6cm, minimum height=0.9cm, align=center, font=\small},
+      arr/.style={-{Stealth[length=2.5mm]}, thick}]
+    \node[box, fill=gray!12] (ir) at (0,0) {One description\\[-1pt]{\scriptsize of each method}};
+    \node[box, fill=green!10] (int) at (5.2,1.5) {Reference\\[-1pt]{\scriptsize interpreter}};
+    \node[box, fill=blue!8] (circ) at (5.2,0) {Circom $\to$ Groth16\\[-1pt]{\scriptsize constraints}};
+    \node[box, fill=orange!12] (noir) at (5.2,-1.5) {Noir $\to$ UltraHonk\\[-1pt]{\scriptsize gates}};
+    \draw[arr] (ir.east) -- ++(0.6,0) |- (int.west);
+    \draw[arr] (ir.east) -- (circ.west);
+    \draw[arr] (ir.east) -- ++(0.6,0) |- (noir.west);
+    \node[draw, rounded corners, fill=green!20, font=\large\bfseries, minimum width=7.4cm, minimum height=0.9cm, inner sep=3pt] at (2.6,-3.0) {34/34 circuits match exactly};
+  \end{tikzpicture}
+  \note{
+This slide shows how we avoid writing every circuit three times. We describe each method once, in a small intermediate form. From that single description we generate three things: a reference program that computes the answer, a Circom circuit for Groth16, and a Noir circuit for UltraHonk.
+
+Groth16 and UltraHonk are two proof systems. You can think of them as two printing presses that take the same design file.
+
+We then run all three on the same inputs. All 34 circuits give exactly the same outputs. This check matters, because a wrong circuit would make our cost numbers meaningless.
+
+Timing: about 50 seconds. Transition: so what is done, and what is still open?
+  }
+\end{frame}
+
+% 7. Progress checklist
+\begin{frame}
+  \claim{Progress: toolchain, main experiments and three DeFi case studies are done}
+  \centering
+  \begin{tabular}{@{}p{0.08\textwidth}p{0.62\textwidth}@{}}
+    \toprule
+    & \textbf{Item} \\
+    \midrule
+    \done & Literature review \\
+    \done & Toolchain: circuit generators and automatic checks \\
+    \done & Accuracy and cost experiments \\
+    \done & DeFi case studies: Balancer, Uniswap, Black-Scholes \\
+    \halfdot & Paper draft: in review \\
+    \emptydot & Final report and presentation: to do \\
+    \bottomrule
+  \end{tabular}
+  \note{
+Here is our status. The literature review is finished.
+
+The toolchain is finished: two circuit generators and automatic checks. The main experiments are also done. They cover four functions, seven method families and two proof systems.
+
+The three DeFi case studies are done: Balancer, Uniswap and Black-Scholes. The paper draft is in review, so we expect changes after the review comments. The final report and presentation are still to do.
+
+Timing: about 45 seconds. Transition: now the first result, for one accuracy target.
+  }
+\end{frame}
+
+% 8. Simple methods vs target
+\begin{frame}
+  \claim{Simple lookup tables are too inaccurate; piecewise polynomials reach the target with fewer constraints}
+  \centering
+  \begin{tabular}{@{}p{0.42\textwidth}p{0.3\textwidth}r@{}}
+    \toprule
+    Method & Target $2^{-20}$ reached? & Constraints \\
+    \midrule
+    Lookup table for $\exp$ (256 entries) & \textcolor{red!70!black}{misses target} & 599 \\
+    Piecewise polynomial for $\exp$ & \textcolor{green!50!black}{meets target} & \textbf{421} \\
+    Hint and verify for $\sqrt{\cdot}$ & \textcolor{green!50!black}{exact} & \textbf{221} \\
+    \bottomrule
+  \end{tabular}\\[8pt]
+  {\small Target $2^{-20}$ is about one part in a million.}
+  \note{
+This table shows the best result per method at one target: an error of about one part in a million.
+
+Our lookup table for exp, with 256 stored values, misses this target: its error is far too large, even though it is the simplest method. It is not even cheaper here: 599 constraints.
+
+The piecewise polynomial for exp reaches the target with 421 constraints. Constraints are our unit of proof cost for Groth16.
+
+The hint method for square root is exact, and it needs only 221 constraints. The prover does the hard work, and the circuit only checks the answer.
+
+The lesson is that the simplest method is not automatically the cheapest, and it must also be accurate. Timing: about 55 seconds. Transition: is the cheapest method the same on the other proof system?
+  }
+\end{frame}
+
+% 9. Best depends on proof system
+\begin{frame}
+  \claim{The best approximation depends on the proof system}
+  \centering
+  \includegraphics[width=0.7\textwidth]{slide_fig_select}\\[6pt]
+  {\small Using the other system's best setting can double the cost.}
+  \note{
+This is the key result for our research question. The figure compares settings on the horizontal axis, and the extra cost on the vertical axis. Zero means the best setting for that proof system.
+
+Each system has its own best setting, and the two optima differ in ten of the twelve family and target combinations we tested. For Groth16, many small segments with low degree work best. For UltraHonk, fewer segments with higher degree win.
+
+If you use the setting that is best for the other system, the cost can double. So a method that is cheap on one system may be expensive on the other.
+
+Timing: about 50 seconds. Transition: so the right choice needs both the function and the proof system. Now, the DeFi formulas.
+  }
+\end{frame}
+
+% 10. DeFi: fix the formula
+\begin{frame}
+  \claim{In DeFi, fixing the formula matters more than the approximation}
+  \centering
+  \begin{tikzpicture}[font=\small]
+    % log-scale bars: length = log10(error) + 20 (cm)
+    \node[anchor=east] at (-0.2,0.9) {On-chain port};
+    \draw[fill=red!35, draw=red!60!black] (0,0.6) rectangle (5.86,1.2);
+    \node[anchor=west, font=\small\bfseries] at (6.0,0.9) {$7.3\times10^{-15}$};
+    \node[anchor=east] at (-0.2,-0.9) {Our rewrite};
+    \draw[fill=green!35, draw=green!50!black] (0,-1.2) rectangle (2.34,-0.6);
+    \node[anchor=west, font=\small\bfseries] at (2.5,-0.9) {$2.2\times10^{-18}$};
+    \node[font=\scriptsize, gray!70!black] at (3.0,-2.0) {Balancer, max relative error over 2000 trades (bar length on log scale)};
+    \node[draw, rounded corners, fill=green!10, font=\small, minimum width=9cm, minimum height=0.8cm] at (3.0,-3.1) {Safe rounding: 0 overpayments in 2000 test trades};
+  \end{tikzpicture}
+  \note{
+This is our first DeFi result, for the Balancer swap. The formula contains a term one minus b to the power w, where b is close to one for a small trade. A computer subtracts two nearly equal numbers, and many digits are lost. This is called cancellation.
+
+The on-chain Balancer code has this problem. In our bit-exact port, the maximum error over 2000 random trades is 7.3 times ten to the minus fifteen.
+
+We rewrote the same quantity so that no nearly equal numbers are subtracted. The error falls to 2.2 times ten to the minus eighteen. The direct formula gives 2.2 times ten to the minus twelve. Note that the bars are on a log scale.
+
+We also add a small safety margin in the rounding. On our test trades this gave zero overpayments. Be clear: this is tested, not proven.
+
+Timing: about 55 seconds. Transition: Uniswap has a different problem, which is the size of the numbers.
+  }
+\end{frame}
+
+% 11. Challenges
+\begin{frame}
+  \claim{Three challenges changed how we built and measured the circuits}
+  \begin{itemize}
+    \item Uniswap's math exceeds the proof field size, so we redesigned it.
+    \item The Circom compiler crashed on large tables until we raised its stack size.
+    \item Small circuits give noisy timings, so we compare constraint counts.
+  \end{itemize}
+  \note{
+We met three main challenges.
+
+First, Uniswap's on-chain tick code multiplies numbers up to two to the 256. The field of our proof system only holds about two to the 254. So we could not copy the code directly, and we redesigned the calculation.
+
+Second, the Circom compiler crashed on very large lookup tables. We fixed this by raising the stack size of the compiler.
+
+Third, our circuits are small, so the timing differences are mostly noise. We therefore compare constraint and gate counts, which do not depend on the machine.
+
+Timing: about 45 seconds. Transition: finally, here is what comes next.
+  }
+\end{frame}
+
+% 12. Next steps
+\begin{frame}
+  \claim{Next steps: finish the paper, complete the report and prepare the final presentation}
+  \centering
+  \begin{tikzpicture}[
+      stepbox/.style={draw, rounded corners, minimum width=2.8cm, minimum height=1.1cm, align=center, font=\small, fill=blue!6},
+      arr/.style={-{Stealth[length=3mm]}, very thick, gray}]
+    \node[stepbox] (a) at (0,0) {Finish the paper\\[-1pt]{\scriptsize fix peer-review comments}};
+    \node[stepbox] (b) at (3.9,0) {Complete\\[-1pt]{\scriptsize the report}};
+    \node[stepbox] (c) at (7.8,0) {Prepare the\\[-1pt]{\scriptsize final presentation}};
+    \draw[arr] (a) -- (b);
+    \draw[arr] (b) -- (c);
+    \node[font=\scriptsize, gray!70!black] at (0,-0.85) {deadline: to be confirmed};
+    \node[font=\scriptsize, gray!70!black] at (3.9,-0.85) {deadline: to be confirmed};
+    \node[font=\scriptsize, gray!70!black] at (7.8,-0.85) {deadline: to be confirmed};
+  \end{tikzpicture}
+  \vspace{0.6cm}
+  \begin{center}{\small Optional later work: proven error bounds, GPU proving, Curve StableSwap}\end{center}
+  \note{
+Our next steps are on the timeline. First, we finish the paper and fix the issues from peer review. Second, we complete the project report. Third, we prepare the final presentation.
+
+I do not give dates here, because they are still to be confirmed.
+
+There are also optional extensions. We could prove the error bounds instead of only measuring them. We could test GPU proving. And we could apply the method to the Curve StableSwap formula.
+
+Timing: about 40 seconds. Transition: thank you. I am happy to take your questions.
+  }
+\end{frame}
+
+\begin{frame}[standout]
+  Questions?
+  \note{
+Thank you for listening. If a question needs more detail, the backup slides after this one cover the setup, the Padé and Gauss-Legendre costs, batching, and the Uniswap and Black-Scholes results. The references are at the end.
+
+Timing: about 3 minutes for questions.
+  }
+\end{frame}
+
+\appendix
+
+% B1. Setup
+\begin{frame}
+  \claim{We measured 4 functions, 7 method families, 2 backends and 3 DeFi formulas}
+  \centering
+  \small
+  \begin{tabular}{@{}p{0.26\textwidth}p{0.7\textwidth}@{}}
+    \toprule
+    \textbf{Functions and domains} & $\exp$ on $[-16,16)$, $\ln$ on $[2^{-8},2^{16})$, $\sqrt{\cdot}$ on $[0,2^{16})$, $\sigma$ on $[-16,16)$ \\
+    \textbf{Backends} & Circom 2.2.3 + snarkjs (Groth16); Noir 1.0.0 + Barretenberg (UltraHonk) \\
+    \textbf{DeFi formulas} & Balancer weighted swap; Uniswap v3 tick price; Black-Scholes call \\
+    \textbf{Metrics} & mixed error, error bits, constraints, gates, depth, prove time \\
+    \textbf{Hardware} & Intel i7-1360P laptop, 16 threads, 30 GB RAM \\
+    \bottomrule
+  \end{tabular}
+  \note{Backup. Setup of all experiments. Mixed error is relative error above one and absolute error below one. Timings are indicative only.}
+\end{frame}
+
+% B2. Pade and GL cost
+\begin{frame}
+  \claim{Padé and Gauss-Legendre cost 1.8--2.9$\times$ more constraints on Groth16 but about the same on UltraHonk}
+  \centering
+  \small
+  \begin{tabular}{llrr}
+    \toprule
+    Function & Method & Groth16 (R1CS) & UltraHonk (gates) \\
+    \midrule
+    $\exp$ & RR + PWP (hybrid) & 481 & 5491 \\
+    $\exp$ & RR + Padé & 848 & 5258 \\
+    $\exp$ & RR + Gauss-Legendre & \textbf{1405} & 5288 \\
+    $\ln$ & RR + PWP (hybrid) & 484 & 4164 \\
+    $\ln$ & RR + Gauss-Legendre & \textbf{1278} & 4262 \\
+    \bottomrule
+  \end{tabular}\\[6pt]
+  \caveat{Gauss-Legendre: 0 error bits for an honest prover; about 4.5 to 7.6 bits guaranteed (tolerance $2^{-28}$).}
+  \note{Backup. Padé and Gauss-Legendre need division with range checks. Range checks cost one constraint per bit on Groth16 but use lookup tables on UltraHonk. The guaranteed error bound of Gauss-Legendre is about 4.5 to 7.6 bits, still inside the 12-bit target. This is comparable in size to the 4 to 5 bits that Sridhar et al. report.}
+\end{frame}
+
+% B3. Batching
+\begin{frame}
+  \claim{Batching amortizes UltraHonk's fixed cost: $3464 \rightarrow 244$ gates per sigmoid}
+  \centering
+  \includegraphics[width=0.7\textwidth]{slide_fig_batch}\\[4pt]
+  {\small Sigmoid, symmetric piecewise polynomial ($s{=}5$, $d{=}4$). Groth16 stays at 417 constraints per evaluation.}
+  \note{Backup. Batching B evaluations in one circuit shares UltraHonk's fixed overhead. Circom does not share work, so Groth16 cost per evaluation stays constant.}
+\end{frame}
+
+% B4. Uniswap and Black-Scholes
+\begin{frame}
+  \claim{Uniswap and Black-Scholes results: 41\% fewer R1CS constraints, and about $10^{-13}$ error against $10^{-2}$ for shortcuts}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.42\textwidth}
+    \centering
+    \small
+    \begin{tabular}{lrr}
+      \toprule
+      Uniswap circuit & R1CS & Gates \\
+      \midrule
+      Reduced Q96 port & 6699 & 6001 \\
+      Ours & \textbf{3979} & 9406 \\
+      \bottomrule
+    \end{tabular}\\[4pt]
+    {\footnotesize Both about 1 ulp (2.28e-10 relative).}
+    \column{0.55\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{slide_fig_bs_err}\\[2pt]
+    {\footnotesize Black-Scholes, max error relative to spot price.}
+  \end{columns}
+  \note{Backup. Uniswap: our version is cheaper on Groth16 and more expensive on UltraHonk, so the choice depends on the backend. After rounding, our error is 2.28 times ten to the minus ten and the Q96 port's is 2.23 times ten to the minus ten. Black-Scholes: the adaptive method reaches about 1.6e-13 maximum error, while a lookup table and a logistic curve reach about 1 to 2 percent of spot.}
+\end{frame}
+
+% References
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{IEEEtran}
+  \bibliography{../bib/references}
+  \note{Backup. Full references for all citations in the talk.}
+\end{frame}
+
+\end{document}

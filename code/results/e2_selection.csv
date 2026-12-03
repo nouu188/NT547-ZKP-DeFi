@@ -1,0 +1,33 @@
+backend,eps_target,scope,status,id,family,method,params,measured_cost,cost_metric,max_mix_err,circom_constraints,uh_gates,r1cs_pred,r1cs_and_uh_optimal_differ
+R1CS,2^-12,all,ok,E2-sigmoid_sym_pwp-s5-d2-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 2, ""mode"": ""lazy"", ""s"": 5}",347,circom_constraints,7.803138578310609e-05,347,3160,290,True
+R1CS,2^-12,sigmoid sym+pwp,ok,E2-sigmoid_sym_pwp-s5-d2-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 2, ""mode"": ""lazy"", ""s"": 5}",347,circom_constraints,7.803138578310609e-05,347,3160,290,
+R1CS,2^-12,exp rr+pwp,ok,E2-exp_rr_pwp-s2-d2-lazy,exp rr+pwp,exp_rr,"{""d"": 2, ""inner"": ""pwp"", ""mode"": ""lazy"", ""s"": 2}",422,circom_constraints,8.94576208258741e-05,422,5444,374,
+R1CS,2^-12,exp pwp,ok,E2-exp_pwp-s5-d4-lazy,exp pwp,pwp,"{""d"": 4, ""mode"": ""lazy"", ""s"": 5}",356,circom_constraints,2.493721518879847e-05,356,3402,305,
+R1CS,2^-16,all,ok,E2-sigmoid_sym_pwp-s5-d3-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 3, ""mode"": ""lazy"", ""s"": 5}",382,circom_constraints,2.5687450811827334e-06,382,3236,323,True
+R1CS,2^-16,sigmoid sym+pwp,ok,E2-sigmoid_sym_pwp-s5-d3-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 3, ""mode"": ""lazy"", ""s"": 5}",382,circom_constraints,2.5687450811827334e-06,382,3236,323,
+R1CS,2^-16,exp rr+pwp,ok,E2-exp_rr_pwp-s3-d2-lazy,exp rr+pwp,exp_rr,"{""d"": 2, ""inner"": ""pwp"", ""mode"": ""lazy"", ""s"": 3}",431,circom_constraints,1.0663062614101408e-05,431,5297,379,
+R1CS,2^-16,exp pwp,ok,E2-exp_pwp-s5-d5-lazy,exp pwp,pwp,"{""d"": 5, ""mode"": ""lazy"", ""s"": 5}",391,circom_constraints,1.050299033522606e-06,391,3294,338,
+R1CS,2^-20,all,ok,E2-sigmoid_sym_pwp-s5-d4-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 4, ""mode"": ""lazy"", ""s"": 5}",417,circom_constraints,1.1455267667770386e-07,417,3464,356,True
+R1CS,2^-20,sigmoid sym+pwp,ok,E2-sigmoid_sym_pwp-s5-d4-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 4, ""mode"": ""lazy"", ""s"": 5}",417,circom_constraints,1.1455267667770386e-07,417,3464,356,
+R1CS,2^-20,exp rr+pwp,ok,E2-exp_rr_pwp-s3-d3-lazy,exp rr+pwp,exp_rr,"{""d"": 3, ""inner"": ""pwp"", ""mode"": ""lazy"", ""s"": 3}",474,circom_constraints,8.374397579683981e-08,474,5316,420,
+R1CS,2^-20,exp pwp,ok,E2-exp_pwp-s6-d4-lazy,exp pwp,pwp,"{""d"": 4, ""mode"": ""lazy"", ""s"": 6}",421,circom_constraints,6.279982831486621e-07,421,3753,338,
+R1CS,2^-24,all,ok,E2-sigmoid_sym_pwp-s5-d5-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 5, ""mode"": ""lazy"", ""s"": 5}",452,circom_constraints,4.437472104183137e-09,452,3356,389,True
+R1CS,2^-24,sigmoid sym+pwp,ok,E2-sigmoid_sym_pwp-s5-d5-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 5, ""mode"": ""lazy"", ""s"": 5}",452,circom_constraints,4.437472104183137e-09,452,3356,389,
+R1CS,2^-24,exp rr+pwp,ok,E2-exp_rr_pwp-s4-d3-lazy,exp rr+pwp,exp_rr,"{""d"": 3, ""inner"": ""pwp"", ""mode"": ""lazy"", ""s"": 4}",491,circom_constraints,5.2535488679114526e-09,491,5435,429,
+R1CS,2^-24,exp pwp,ok,E2-exp_pwp-s6-d5-lazy,exp pwp,pwp,"{""d"": 5, ""mode"": ""lazy"", ""s"": 6}",456,circom_constraints,1.3271346688270569e-08,456,3709,371,
+UltraHonk,2^-12,all,ok,E2-sigmoid_sym_pwp-s2-d5-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 5, ""mode"": ""lazy"", ""s"": 2}",3001,uh_gates,0.00017458689585197538,393,3001,358,True
+UltraHonk,2^-12,sigmoid sym+pwp,ok,E2-sigmoid_sym_pwp-s2-d5-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 5, ""mode"": ""lazy"", ""s"": 2}",3001,uh_gates,0.00017458689585197538,393,3001,358,
+UltraHonk,2^-12,exp rr+pwp,ok,E2-exp_rr_pwp-s0-d4-lazy,exp rr+pwp,exp_rr,"{""d"": 4, ""inner"": ""pwp"", ""mode"": ""lazy"", ""s"": 0}",5233,uh_gates,1.8714859406996438e-05,450,5233,412,
+UltraHonk,2^-12,exp pwp,ok,E2-exp_pwp-s4-d5-lazy,exp pwp,pwp,"{""d"": 5, ""mode"": ""lazy"", ""s"": 4}",3089,uh_gates,0.00010589859448373318,358,3089,321,
+UltraHonk,2^-16,all,ok,E2-sigmoid_sym_pwp-s3-d5-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 5, ""mode"": ""lazy"", ""s"": 3}",3038,uh_gates,1.3585668057203293e-05,402,3038,363,True
+UltraHonk,2^-16,sigmoid sym+pwp,ok,E2-sigmoid_sym_pwp-s3-d5-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 5, ""mode"": ""lazy"", ""s"": 3}",3038,uh_gates,1.3585668057203293e-05,402,3038,363,
+UltraHonk,2^-16,exp rr+pwp,ok,E2-exp_rr_pwp-s0-d5-lazy,exp rr+pwp,exp_rr,"{""d"": 5, ""inner"": ""pwp"", ""mode"": ""lazy"", ""s"": 0}",5258,uh_gates,8.479478835463679e-07,694,5258,653,
+UltraHonk,2^-16,exp pwp,ok,E2-exp_pwp-s5-d5-lazy,exp pwp,pwp,"{""d"": 5, ""mode"": ""lazy"", ""s"": 5}",3294,uh_gates,1.050299033522606e-06,391,3294,338,
+UltraHonk,2^-20,all,ok,E2-sigmoid_sym_pwp-s4-d5-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 5, ""mode"": ""lazy"", ""s"": 4}",3149,uh_gates,2.613571697130212e-07,419,3149,372,True
+UltraHonk,2^-20,sigmoid sym+pwp,ok,E2-sigmoid_sym_pwp-s4-d5-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 5, ""mode"": ""lazy"", ""s"": 4}",3149,uh_gates,2.613571697130212e-07,419,3149,372,
+UltraHonk,2^-20,exp rr+pwp,ok,E2-exp_rr_pwp-s0-d5-lazy,exp rr+pwp,exp_rr,"{""d"": 5, ""inner"": ""pwp"", ""mode"": ""lazy"", ""s"": 0}",5258,uh_gates,8.479478835463679e-07,694,5258,653,
+UltraHonk,2^-20,exp pwp,ok,E2-exp_pwp-s4-d7-lazy,exp pwp,pwp,"{""d"": 7, ""mode"": ""lazy"", ""s"": 4}",3538,uh_gates,4.845205694437027e-07,848,3538,801,
+UltraHonk,2^-24,all,ok,E2-sigmoid_sym_pwp-s4-d6-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 6, ""mode"": ""lazy"", ""s"": 4}",3185,uh_gates,1.14210341429834e-08,454,3185,405,True
+UltraHonk,2^-24,sigmoid sym+pwp,ok,E2-sigmoid_sym_pwp-s4-d6-lazy,sigmoid sym+pwp,sigmoid_sym,"{""d"": 6, ""mode"": ""lazy"", ""s"": 4}",3185,uh_gates,1.14210341429834e-08,454,3185,405,
+UltraHonk,2^-24,exp rr+pwp,ok,E2-exp_rr_pwp-s0-d7-lazy,exp rr+pwp,exp_rr,"{""d"": 7, ""inner"": ""pwp"", ""mode"": ""lazy"", ""s"": 0}",5282,uh_gates,1.1655712925585847e-09,1182,5282,1135,
+UltraHonk,2^-24,exp pwp,ok,E2-exp_pwp-s6-d5-lazy,exp pwp,pwp,"{""d"": 5, ""mode"": ""lazy"", ""s"": 6}",3709,uh_gates,1.3271346688270569e-08,456,3709,371,

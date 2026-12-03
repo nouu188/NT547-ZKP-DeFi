@@ -1,0 +1,340 @@
+% NT547 PROGRESS REPORT deck: 10 slides, assertion-evidence Beamer deck (16:9, metropolis).
+% Detailed version: slides/slides-detailed.tex (untouched). Archive of the previous deck: slides/slides-progress-v1.tex.
+% Build: `make slides` from the project root (writes slides/slides.pdf).
+% Notes version (printable speaking script, slides/slides-notes.pdf):
+%   cd slides && pdflatex -interaction=nonstopmode -jobname=slides-notes '\def\withnotes{1}\input{slides.tex}'
+%   (run twice; notes-only output)
+% Rules (see .claude/skills/research-slides/SKILL.md):
+%   - Frame title = one full-sentence claim (\claim{}, at most two lines).
+%   - Body = evidence (figure, table, diagram), about 20 words of text.
+%   - Detail goes in \note{} speaker notes (45-70 s per slide, about 10 min in total).
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,sectionpage=none]{metropolis}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+\graphicspath{{figures/}{../paper/figures/}}
+
+% Speaker notes: the clean deck hides notes. The notes build sets `\withnotes`
+% and prints notes only (a printable speaking script).
+\ifdefined\withnotes
+  \setbeameroption{show only notes}
+\fi
+
+% Assertion-evidence helper: \claim{...} sets the full-sentence frame title.
+\newcommand{\claim}[1]{\frametitle{#1}}
+\newcommand{\caveat}[1]{\textcolor{gray!70!black}{\footnotesize #1}}
+
+% Status icons (full, half, empty circle).
+\newcommand{\done}{\textcolor{green!50!black}{$\checkmark$}}
+\newcommand{\halfdot}{\tikz[baseline=-0.6ex]{\draw[thick] (0,0) circle (0.13); \fill (0,0) -- (90:0.13) arc (90:270:0.13) -- cycle;}}
+\newcommand{\emptydot}{\tikz[baseline=-0.6ex]{\draw[thick] (0,0) circle (0.13);}}
+
+\title{Backend-Aware Approximation of Non-Polynomial Functions in Zero-Knowledge Circuits for DeFi}
+\subtitle{NT547 --- Progress report}
+\author{Duong Phuoc Thinh (23521497), Cao Trinh Thinh (23521493)\\[-2pt]{\small Supervisor: Tran Tuan Dung}}
+\institute{University of Information Technology, VNU-HCM}
+\date{\today}
+
+\setbeamerfont{title}{size=\Large}
+\begin{document}
+
+% 1. Title
+\begin{frame}[plain]
+  \titlepage
+  \note{
+Hello everyone. We are Duong Phuoc Thinh and Cao Trinh Thinh. This is our NT547 progress report, supervised by Tran Tuan Dung.
+
+Today I will show what we have built and measured so far. The main question is simple: when a zero-knowledge proof has to compute a curved function, which approximation should we use?
+
+Timing: about 20 seconds. Transition: let us start with a DeFi example.
+  }
+\end{frame}
+
+% 2. Motivation: DeFi needs exp, ln, sqrt; a circuit only has + and x
+\begin{frame}
+  \claim{DeFi needs exp, ln and square roots, but a ZK circuit only has $+$ and $\times$}
+  \makebox[\textwidth][c]{\begin{tikzpicture}[scale=1.05,
+      box/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.9cm, align=center, font=\small},
+      arr/.style={-{Stealth[length=2.5mm]}, very thick}]
+    % Balancer swap picture
+    \node[box, fill=blue!8] (bi) at (0,0.6) {Pool: token A};
+    \node[box, fill=orange!12] (bo) at (0,-0.6) {Pool: token B};
+    \node[font=\small, align=center] (in) at (-2.7,0.6) {you send\\token A};
+    \node[font=\small, align=center] (out) at (2.7,-0.6) {you get\\token B};
+    \draw[arr] (in) -- (bi.west);
+    \draw[arr] (bo.east) -- (out);
+    \node[font=\scriptsize\bfseries] at (0,-1.5) {Balancer swap};
+    % calculator with two keys
+    \draw[rounded corners, fill=gray!20, draw=gray!60, thick] (5.0,-1.6) rectangle (7.9,1.6);
+    \draw[rounded corners, fill=green!10, draw=gray!60] (5.3,1.0) rectangle (7.6,1.4);
+    \node[font=\small] at (6.45,1.2) {$\cdots$};
+    \node[draw, rounded corners, fill=blue!15, minimum width=0.8cm, minimum height=0.6cm, font=\small] at (5.9,0.0) {$+$};
+    \node[draw, rounded corners, fill=blue!15, minimum width=0.8cm, minimum height=0.6cm, font=\small] at (7.0,0.0) {$\times$};
+    \node[draw, rounded corners, fill=gray!10, text=gray!60, minimum width=0.8cm, minimum height=0.6cm, font=\small] at (5.9,-0.8) {$\ln$};
+    \node[draw, rounded corners, fill=gray!10, text=gray!60, minimum width=0.8cm, minimum height=0.6cm, font=\small] at (7.0,-0.8) {$\sqrt{\phantom{x}}$};
+    \node[font=\scriptsize\bfseries] at (6.45,-1.5) {ZK circuit};
+  \end{tikzpicture}}
+
+  \[
+    A_o \;=\; B_o\Bigl(1-\bigl(\tfrac{B_i}{B_i+A_i}\bigr)^{w}\Bigr)
+  \]
+  \note{
+Let us start with a decentralised exchange. This is a Balancer pool. It holds two tokens, and you can swap one for the other. You send some token A in, and the pool pays you token B out.
+
+The amount you receive comes from the formula on the slide. It has a power with a fractional exponent, so we need functions such as exp and ln. Square roots appear in related formulas too.
+
+On the right is the problem. A zero-knowledge circuit is like a calculator with only two keys, plus and times. The grey keys do not exist.
+
+Timing: about 60 seconds. Transition: so we must approximate these functions with plus and times only.
+  }
+\end{frame}
+
+% 3. Paper we reproduce
+\begin{frame}
+  \claim{We reproduce and extend a USENIX Security 2026 paper (CORE A*)}
+  \begin{center}
+    \fbox{\parbox{0.9\textwidth}{\centering\small
+      \textbf{Sridhar et al.}, \emph{Efficiently Provable Approximations for Non-Polynomial Functions}\\[6pt]
+      Padé fractions: a ratio of two short polynomials\\
+      Gauss–Legendre: check the answer by numerical integration\\[4pt]
+      {\scriptsize Implemented in Noir only, i.e.\ one proof system}}}
+  \end{center}
+  \vspace{0.5cm}
+  \begin{center}
+    \begin{tikzpicture}[
+        stp/.style={draw, rounded corners, minimum width=2.4cm, minimum height=0.9cm, align=center, font=\small, fill=green!8},
+        arr/.style={-{Stealth[length=2.5mm]}, thick, gray}]
+      \node[stp] (r) at (0,0) {Read \done};
+      \node[stp] (p) at (3.0,0) {Reproduce \done};
+      \node[stp] (m) at (6.0,0) {Measure \done};
+      \node[stp] (i) at (9.0,0) {Improve \done};
+      \draw[arr] (r) -- (p);
+      \draw[arr] (p) -- (m);
+      \draw[arr] (m) -- (i);
+    \end{tikzpicture}
+  \end{center}
+  \note{
+Our rubric has four steps. We had to read a paper, reproduce part of it, measure it ourselves, and then improve or extend it.
+
+The paper is by Sridhar and colleagues, published at USENIX Security 2026, which is a CORE A-star venue. Their method uses Padé fractions and a Gauss-Legendre check. They implemented it for one proof system only, Noir.
+
+The strip at the bottom shows our progress. We have done all four steps. The next slides show how.
+
+Timing: about 60 seconds. Transition: first, let us see what kinds of approximation exist.
+  }
+\end{frame}
+
+% 4. Six approximation methods
+\begin{frame}
+  \claim{Six ways to approximate a function, each trading accuracy for proof cost}
+  \centering
+  \begin{tikzpicture}[
+      cell/.style={draw, rounded corners, minimum width=5.6cm, minimum height=1.8cm, align=center, inner sep=6pt, font=\small, fill=blue!6}]
+    \node[cell] (a) at (-3.0,0.0) {\textbf{Lookup table}\\[4pt]read the nearest stored value};
+    \node[cell] (b) at ( 3.0,0.0) {\textbf{Piecewise polynomial}\\[4pt]one short polynomial per segment};
+    \node[cell] (c) at (-3.0,-2.2) {\textbf{Range reduction}\\[4pt]shrink the input first};
+    \node[cell] (d) at ( 3.0,-2.2) {\textbf{Hint and verify}\\[4pt]prover computes, circuit checks};
+  \end{tikzpicture}\\[6pt]
+  \fbox{\parbox{0.8\textwidth}{\centering\small From the paper: \textbf{Padé fraction}, \textbf{Gauss–Legendre} quadrature}}
+  \note{
+Here are the families of techniques. The four boxes are families we studied in general.
+
+Lookup table: we store values at fixed points and read the nearest one. It is simple, but needs a big table to be accurate.
+
+Piecewise polynomial: we split the input range into segments and use one short polynomial in each. More segments give more accuracy, but also more constraints.
+
+Range reduction: we use identities such as e to the x equals two to the k times e to the r, so only a small part needs an approximation.
+
+Hint and verify: the prover computes the answer and gives it to the circuit, and the circuit only checks it. Checking is much cheaper than computing.
+
+The bottom strip shows the two methods from the paper: Padé fractions and Gauss-Legendre quadrature. Together these make six ways.
+
+Timing: about 60 seconds. Transition: to compare them fairly, every method must be built in the same way.
+  }
+\end{frame}
+
+% 5. Pipeline
+\begin{frame}
+  \claim{One description of each method compiles to two proof systems and is checked automatically}
+  \centering
+  \begin{tikzpicture}[yshift=0.3cm,
+      box/.style={draw, rounded corners, minimum width=3.6cm, minimum height=0.9cm, align=center, font=\small},
+      arr/.style={-{Stealth[length=2.5mm]}, thick}]
+    \node[box, fill=gray!12] (ir) at (0,0) {One description\\[-1pt]{\scriptsize of each method}};
+    \node[box, fill=green!10] (int) at (5.2,1.5) {Reference\\[-1pt]{\scriptsize interpreter}};
+    \node[box, fill=blue!8] (circ) at (5.2,0) {Circom $\to$ Groth16\\[-1pt]{\scriptsize constraints}};
+    \node[box, fill=orange!12] (noir) at (5.2,-1.5) {Noir $\to$ UltraHonk\\[-1pt]{\scriptsize gates}};
+    \draw[arr] (ir.east) -- ++(0.6,0) |- (int.west);
+    \draw[arr] (ir.east) -- (circ.west);
+    \draw[arr] (ir.east) -- ++(0.6,0) |- (noir.west);
+    \node[draw, rounded corners, fill=green!20, font=\large\bfseries, minimum width=7.4cm, minimum height=0.9cm, inner sep=3pt] at (2.6,-2.6) {34/34 circuits match exactly};
+    \node[draw, rounded corners, fill=gray!10, font=\small, minimum width=7.4cm, minimum height=0.7cm, inner sep=3pt] at (2.6,-3.6) {+ the authors' own code run on our machine};
+  \end{tikzpicture}
+  \note{
+This slide shows how we avoid writing every circuit three times. We describe each method once, in a small intermediate form.
+
+From that single description we generate three things: a reference program that computes the answer, a Circom circuit for Groth16, and a Noir circuit for UltraHonk. Groth16 and UltraHonk are two proof systems. You can think of them as two printers that take the same design file.
+
+We then run all of them on the same inputs. All 34 circuits give exactly the same outputs. This matters, because a wrong circuit would make our cost numbers meaningless. Every proof also verifies.
+
+The second badge is about the authors' code. We also ran their published artifact on our machine, which I explain on the next slide.
+
+Timing: about 55 seconds. Transition: so, what did the reproduction show?
+  }
+\end{frame}
+
+% 6. Reproduction results
+\begin{frame}
+  \claim{The paper's speed results reproduce; its accuracy claims hold only partly}
+  \centering
+  \small
+  \begin{tabular}{@{}p{0.39\textwidth}p{0.40\textwidth}p{0.15\textwidth}@{}}
+    \toprule
+    \textbf{Claim} & \textbf{Our result} & \textbf{Verdict} \\
+    \midrule
+    Prover time (authors' code) & 6--32\% faster than reported (on our laptop) & \textcolor{green!50!black}{reproduced} \\
+    Gauss–Legendre: about 4 error bits & 3.5 bits at 8 nodes, 32-bit & \textcolor{orange!70!black}{conditional} \\
+    Padé / Taylor: error bits & not released: the paper's error script is missing & \textcolor{orange!70!black}{partly} \\
+    \bottomrule
+  \end{tabular}
+  \note{
+This table is our reproduction. Go row by row.
+
+Row one: the prover times of the authors' artifact reproduce. On our laptop they are six to thirty-two percent faster than the paper reports, mostly six to eighteen percent. At sixteen bits the ranking of the methods is the same.
+
+Row two: the claim of about four error bits for Gauss-Legendre holds only when the number of nodes grows with the precision. With eight nodes at 32-bit precision we measure 3.5 bits.
+
+Row three: the Padé and Taylor error bits we cannot fully check, because the paper's error script is not released.
+
+Now a term you will need. The honest error is the error when the prover follows the rules. The guaranteed error is the worst error a cheating prover can still get past the check. For Gauss-Legendre the honest error is zero, but the guaranteed error is a few bits.
+
+Timing: about 70 seconds. Transition: now our own improvements, starting with the choice of method.
+  }
+\end{frame}
+
+% 7. Improvement 1: backend-aware choice
+\begin{frame}
+  \claim{Improvement 1: pick the method for the proof system}
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+    \centering
+    \fbox{\parbox{0.92\textwidth}{\centering\small\textbf{Groth16}\\[6pt]
+      {\Large\textbf{1.8--2.9$\times$}}\\[4pt]
+      fewer constraints than Padé or Gauss–Legendre}}
+    \column{0.47\textwidth}
+    \centering
+    \fbox{\parbox{0.92\textwidth}{\centering\small\textbf{UltraHonk}\\[6pt]
+      {\Large\textbf{up to 31\%}} fewer gates than Padé (3 of 4 cases)\\[2pt]
+      {\Large\textbf{1.8--3.2$\times$}} fewer than Gauss–Legendre\\[4pt]
+      {\scriptsize at equal accuracy}}}
+  \end{columns}
+  \vspace{0.5cm}
+  {\small The best setting differs between the two systems in \textbf{10 of 12} cases.}
+  \note{
+Our first improvement is to pick the method for the proof system. A method that is cheap on one system can be expensive on the other.
+
+On the left, Groth16. Our hybrid of range reduction and piecewise polynomials needs one point eight to two point nine times fewer constraints than Padé or Gauss-Legendre, for the same target.
+
+On the right, UltraHonk, which is the proof system the paper itself used. Our method needs up to thirty-one percent fewer gates than Padé, in three of four cases; in the fourth it needs about three percent more. Against Gauss-Legendre it needs 1.8 to 3.2 times fewer gates, at equal accuracy.
+
+The footer is the key message. The best setting differs between the two systems in ten of the twelve cases we tested. So we choose the method per system.
+
+Note on the error terms: an honest error is the error when the prover follows the rules, and a guaranteed error is the worst error a cheating prover can still get past the check. Gauss-Legendre has zero honest error but a few bits of guaranteed error, which is still within our target.
+
+Timing: about 60 seconds. Transition: the second improvement is in the DeFi formula itself.
+  }
+\end{frame}
+
+% 8. Improvement 2: DeFi formula
+\begin{frame}
+  \claim{Improvement 2: fix the DeFi formula, not only the approximation}
+  \centering
+  \begin{tikzpicture}[font=\small]
+    % log-scale bars: length = log10(error) + 20 (cm)
+    \node[anchor=east] at (-0.2,0.9) {On-chain port};
+    \draw[fill=red!35, draw=red!60!black] (0,0.6) rectangle (5.86,1.2);
+    \node[anchor=west, font=\small\bfseries] at (6.0,0.9) {$7.3\times10^{-15}$};
+    \node[anchor=east] at (-0.2,-0.9) {Our rewrite};
+    \draw[fill=green!35, draw=green!50!black] (0,-1.2) rectangle (2.34,-0.6);
+    \node[anchor=west, font=\small\bfseries] at (2.5,-0.9) {$2.2\times10^{-18}$};
+    \node[font=\scriptsize, gray!70!black] at (3.0,-1.9) {Balancer maximum error over 2000 trades (log scale)};
+  \end{tikzpicture}\\[10pt]
+  \begin{minipage}{0.85\textwidth}
+    \small
+    \begin{itemize}
+      \item Safe rounding: \textbf{0} overpayments in 2000 trades.
+      \item Uniswap's on-chain maths overflows the proof field, so we redesigned it.
+    \end{itemize}
+  \end{minipage}
+  \note{
+Our second improvement is about the formula, not only the approximation. The Balancer swap formula contains a term one minus b to the power w, where b is close to one for a small trade. The computer subtracts two nearly equal numbers, and many digits are lost. This is called cancellation.
+
+The on-chain Balancer code has this problem. In our exact port, the maximum error over two thousand random trades is seven point three times ten to the minus fifteen. Note that the bars are on a log scale, so the short bar is much more accurate.
+
+We rewrote the same quantity so that no nearly equal numbers are subtracted. The error falls to two point two times ten to the minus eighteen.
+
+We also add a small safety margin in the rounding. On our test trades this gave zero overpayments. Be clear: this is tested, not proven.
+
+Uniswap had a different problem. Its on-chain code multiplies numbers larger than the proof field can hold, so we redesigned that calculation.
+
+Timing: about 65 seconds. Transition: now, where the project stands.
+  }
+\end{frame}
+
+% 9. Status and next steps
+\begin{frame}
+  \claim{Status: all four rubric steps done; next we polish and harden}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+    \begin{tabular}{@{}ll@{}}
+      \toprule
+      \done & Read the paper \\
+      \done & Reproduce its results \\
+      \done & Measure: 6 experiments \\
+      \done & Improve: 2 improvements \\
+      \bottomrule
+    \end{tabular}
+    \column{0.5\textwidth}
+    \textbf{Next steps}\\[4pt]
+    {\small Finish the project report\\
+    Prepare the final presentation\\
+    Optional: proven error bounds, more DeFi formulas}\\[6pt]
+    {\scriptsize deadline: to be confirmed}
+  \end{columns}
+  \vspace{0.5cm}
+  \begin{center}\caveat{Limits: one laptop; error bounds are measured, not proven.}\end{center}
+  \note{
+Here is our status. All four rubric steps are done. We read the paper, reproduced its results, ran six experiments, and made two improvements.
+
+What is left: we finish the project report and prepare the final presentation. There are also optional extensions, such as proving the error bounds and testing more DeFi formulas. I do not give dates here, because the deadline is still to be confirmed.
+
+Please keep in mind two limits. All timings come from one laptop. And the error bounds are measured on test inputs, not proven for all inputs.
+
+Timing: about 50 seconds. Transition: let me finish with the main take-home message.
+  }
+\end{frame}
+
+% 10. Take-home and questions
+\begin{frame}
+  \claim{Take-home: the best approximation depends on the proof system --- and on the formula}
+  \vfill
+  \begin{center}
+    {\Huge\bfseries Questions?}\\[12pt]
+    {\normalsize Thank you for listening.}
+  \end{center}
+  \vfill
+  \note{
+To summarise. The best approximation depends on two things: the proof system, and the formula itself. Choosing a method without checking both can double the cost, or make the result wrong.
+
+Thank you for listening. I am happy to take your questions.
+
+Timing: about 45 seconds, then questions.
+  }
+\end{frame}
+
+\end{document}

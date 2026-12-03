@@ -1,0 +1,19 @@
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Answer to the research question}
+No single method is cheapest in every setting. The function decides whether range reduction is needed: ln and the Uniswap tick range require it, whereas direct PWP is cheaper for exp on $[-16,16)$ at $f=32$. The backend decides the balance between many segments and high degree, since R1CS favors many low-degree segments and UltraHonk fewer, higher-degree ones. For DeFi formulas, the largest accuracy risks came from the formula (cancellation, rounding direction, field overflow) rather than from the function approximation.
+
+\textbf{Mechanisms.} In R1CS a segment selector costs about $2^{s}$ constraints, shared by the $d+1$ coefficient columns, and each range check is a bit decomposition, so extra segments are cheap while the remainder checks of Pad\'{e} and GL are costly. In UltraHonk each coefficient column is a constant-array read whose size costs gates, and range checks are lookups. Multiplicative depth did not predict prover time: GL exp (depth 6) and PWP exp (depth 10) prove in the same band.
+
+\textbf{Honest and guaranteed error for GL.} An honest prover shows 0 error bits for the GL exp, but a malicious prover can shift the output within the accepted window. The shift reaches about 4.5 bits with the honest reduction $|r|\le\tfrac{\ln 2}{2}$ and 7.6 bits over the full window $|r|<\tfrac12$, which stays within the 12-bit target and is comparable to the 4--5 bits that Sridhar et al.\ report for GL.
+
+\subsection{Guidelines for DeFi circuit designers}
+\begin{enumerate}
+  \item Select $(s,d)$ for the backend that verifies the proof, and repeat the selection when that backend changes.
+  \item Use range reduction only where the domain requires it. For exp on $[-16,16)$ at $f=32$, direct PWP needs 421 R1CS constraints against 474 for the best RR+PWP configuration.
+  \item Pin every hint with a range check or identity, and test that a tampered hint is rejected.
+  \item Rewrite formulas that subtract nearly equal values, such as $1-x^{w}$, and state and test the rounding direction.
+\end{enumerate}
+
+\subsection{Limitations}\label{sec:limits}
+All runs used one machine, and the circuits are small (at most 7442 constraints and 15142 gates), so timings are dominated by fixed costs and are not comparable across backends; constraint and gate counts are the reliable comparison. Errors were measured on grids, not proven, except for the exact square-root hint and the algebraic reformulations, and the safe-rounding margin was validated on separate trades, not proven. Groth16 keys are single-contributor and must not be used in deployment. Circom 2.2.3 compiled the 4096-entry LUT only with a raised stack limit and only for $B\le 4$, so that Balancer variant has accuracy but no circuit cost. We measured off-chain verification and proof size, not on-chain verifier gas.

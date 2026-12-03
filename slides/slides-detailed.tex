@@ -1,0 +1,454 @@
+% NT547 presentation: assertion-evidence Beamer deck (16:9, metropolis).
+% Build: `make slides` from the project root (writes slides/slides.pdf).
+% Notes version (printable speaking script, slides/slides-notes.pdf):
+%   cd slides && pdflatex -interaction=nonstopmode -jobname=slides-notes '\def\withnotes{1}\input{slides.tex}'
+%   (one run; notes-only output writes no .aux, so no bibtex step)
+% Rules (see .claude/skills/research-slides/SKILL.md):
+%   - Frame title = one full-sentence claim (\claim{}, at most two lines).
+%   - Body = evidence (figure, table, diagram), about 25 words of text.
+%   - Detail goes in \note{} speaker notes.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,sectionpage=none]{metropolis}
+\usepackage{appendixnumberbeamer}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+\graphicspath{{figures/}{../paper/figures/}}
+
+% Speaker notes: the clean deck hides notes. The notes build sets `\withnotes`
+% and prints notes only (a printable speaking script).
+\ifdefined\withnotes
+  \setbeameroption{show only notes}
+\fi
+
+% Assertion-evidence helper: \claim{...} sets the full-sentence frame title.
+\newcommand{\claim}[1]{\frametitle{#1}}
+\newcommand{\caveat}[1]{\textcolor{gray!70!black}{\footnotesize #1}}
+
+\title{Backend-Aware Approximation of Non-Polynomial Functions in Zero-Knowledge Circuits for DeFi}
+\subtitle{NT547 course project}
+\author{Duong Phuoc Thinh (23521497), Cao Trinh Thinh (23521493)\\[-2pt]{\small Supervisor: Tran Tuan Dung}}
+\institute{University of Information Technology, VNU-HCM}
+\date{\today}
+
+\setbeamerfont{title}{size=\Large}
+\begin{document}
+
+% 1. Title
+\begin{frame}[plain]
+  \titlepage
+  \note{
+Hello everyone. Our team is Duong Phuoc Thinh and Cao Trinh Thinh, and this is our NT547 course project, supervised by Tran Tuan Dung.
+
+In the next fifteen minutes I will show you one question: when a zero-knowledge proof has to compute a non-polynomial function, which approximation should we use? The short answer is that it depends on the proof system, and I will show you the measurements behind that.
+
+Timing: about 30 seconds. Transition: let us start with a DeFi formula that everyone can picture.
+}
+\end{frame}
+
+% 2. Hook: the running example
+\begin{frame}
+  \claim{A DeFi swap needs exp and ln, but a ZK circuit only has $+$ and $\times$}
+  \centering
+  \begin{tikzpicture}[
+      node distance=0.6cm,
+      box/.style={draw, rounded corners, minimum width=3.4cm, minimum height=1.1cm, align=center, font=\small},
+      arr/.style={-{Stealth[length=3mm]}, very thick}]
+    \node[box, fill=blue!8] (bi) {Input reserve $B_i$\\[-1pt]{\scriptsize token A}};
+    \node[box, fill=orange!12, below=0.25cm of bi] (bo) {Output reserve $B_o$\\[-1pt]{\scriptsize token B}};
+    \node[align=center, font=\small, left=2.8cm of bi] (in) {You send\\$A_i$ of token A};
+    \node[align=center, font=\small, right=2.8cm of bo] (out) {You receive\\$A_o$ of token B};
+    \draw[arr] (in) -- (bi.west);
+    \draw[arr] (bo.east) -- (out);
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+  \[
+    A_o \;=\; B_o\Bigl(1-\bigl(\tfrac{B_i}{B_i+A_i}\bigr)^{w}\Bigr)
+  \]
+  \vspace{0.1cm}
+  {\small The power $x^{w}$ equals $\exp(w\ln x)$. A circuit is a calculator with only $+$ and $\times$ keys.}
+  \note{
+This is the running example for the whole talk. Imagine a decentralised exchange pool that holds two tokens. You send some token A in, and the pool pays you token B out. The pool uses the formula on the slide. The output depends on the two reserves and on a weight w.
+
+The hard part is the power. Raising a number to a fractional power needs exp and ln. A zero-knowledge circuit is more like a calculator with only plus and times keys. Everything we want to prove must be built from those two operations.
+
+A second idea is fixed point. Computers and circuits do not use decimals, so we scale numbers. It is like money in cents: 1.50 dollars is stored as the integer 150. Our circuits use 32 fractional bits, so each value is an integer scaled by 2 to the power 32.
+
+Timing: about 60 seconds. Transition: so how can we build e to the x from only plus and times?
+  }
+\end{frame}
+
+% 3. Four methods
+\begin{frame}
+  \claim{Four ways to compute these functions from $+$ and $\times$, each trading accuracy for proof cost}
+  \centering
+  \begin{tikzpicture}[
+      cell/.style={draw, rounded corners, minimum width=5.6cm, minimum height=2.2cm, align=center, inner sep=6pt, font=\small}]
+    \node[cell, fill=blue!6] (a) at (-3.0,0.0) {\textbf{Lookup table}\\[2pt]precomputed values at $2^{s}$ points\\\caveat{accurate only with a large table}};
+    \node[cell, fill=blue!6] (b) at ( 3.0,0.0) {\textbf{Piecewise polynomial}\\[2pt]one short polynomial per segment\\\caveat{more segments, more constraints}};
+    \node[cell, fill=blue!6] (c) at (-3.0,-2.6) {\textbf{Range reduction}\\[2pt]$e^{x}=2^{k}e^{r}$ with small $r$\\\caveat{extra range checks on $k$ and $r$}};
+    \node[cell, fill=blue!6] (d) at ( 3.0,-2.6) {\textbf{Hint and verify}\\[2pt]prover gives $y$; circuit checks $y^{2}\le x<(y+1)^{2}$\\\caveat{shown for $\sqrt{x}$; exact but needs a cheap check}};
+  \end{tikzpicture}
+  \note{
+Here are four families of methods. Think of them as four ways to draw a curve with straight-edged parts.
+
+The first is a lookup table. We precompute values at fixed points and look up the nearest one. It is simple, but it needs a big table to be accurate.
+
+The second is a piecewise polynomial. We cut the input range into segments and use one short polynomial in each. More segments mean more accuracy, but also more constraints.
+
+The third is range reduction. The identity e to the x equals 2 to the k times e to the r lets us shrink the input to a small range. Then only the small part needs an approximation. The price is extra range checks on k and r.
+
+The fourth is hint and verify. The prover computes the answer and gives it to the circuit, and the circuit only checks that the answer is correct. For square root, the check is y squared at most x, and x less than y plus one squared. Checking is much cheaper than computing.
+
+Each method has a trade-off between accuracy and the number of constraints. Timing: about 80 seconds. Transition: the paper that inspired us uses two of these ideas, so let us look at prior work.
+  }
+\end{frame}
+
+% 4. Prior work and RQ
+\begin{frame}
+  \claim{Prior work evaluated one proof system and not the pitfalls specific to DeFi}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \textbf{Sridhar et al.}~\cite{sridhar2026efficiently}
+    \begin{itemize}
+      \item Gauss-Legendre quadrature and Padé
+      \item Constant multiplicative depth
+      \item Evaluated on Noir (UltraHonk) only
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{Our questions}
+    \begin{itemize}
+      \item Which method is cheapest on each backend?
+      \item Do on-chain formulas survive the field?
+      \item Does rounding or cancellation change payouts?
+    \end{itemize}
+  \end{columns}
+  \vspace{0.5cm}
+  \begin{center}
+    \fbox{\parbox{0.9\textwidth}{\centering\small\textbf{RQ:} For fixed-point functions used in DeFi, which method is cheapest at a given error target on each proof backend?}}
+  \end{center}
+  \note{
+The paper that is closest to ours is by Sridhar and colleagues, published at USENIX Security 2026. They propose Gauss-Legendre quadrature and Padé approximants, and their key property is constant multiplicative depth. That work is strong, but it evaluates only one backend, Noir with UltraHonk, and it does not cover square root or ln.
+
+It also does not address three DeFi problems. On-chain code multiplies numbers that can be larger than the proof field. Subtracting nearly equal numbers loses precision. And rounding direction decides whether the pool overpays.
+
+So our research question is on the slide. We ask which method is cheapest at a given error target, and we ask it separately for each proof backend.
+
+Timing: about 60 seconds. Transition: to answer this we built one pipeline that produces the same circuit for two backends.
+  }
+\end{frame}
+
+% 5. Pipeline
+\begin{frame}
+  \claim{One description of each method compiles to two proof systems and is checked bit by bit}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners, minimum width=3.6cm, minimum height=0.9cm, align=center, font=\small},
+      arr/.style={-{Stealth[length=2.5mm]}, thick}]
+    \node[box, fill=gray!12] (ir) at (0,0) {One IR\\[-1pt]{\scriptsize method description}};
+    \node[box, fill=green!10] (int) at (5.2,1.5) {Interpreter\\[-1pt]{\scriptsize reference outputs}};
+    \node[box, fill=blue!8] (circ) at (5.2,0) {Circom $\to$ Groth16\\[-1pt]{\scriptsize R1CS constraints}};
+    \node[box, fill=orange!12] (noir) at (5.2,-1.5) {Noir $\to$ UltraHonk\\[-1pt]{\scriptsize gates}};
+    \draw[arr] (ir.east) -- ++(0.6,0) |- (int.west);
+    \draw[arr] (ir.east) -- (circ.west);
+    \draw[arr] (ir.east) -- ++(0.6,0) |- (noir.west);
+    \node[draw, rounded corners, fill=green!20, font=\normalsize\bfseries, minimum width=8.6cm, minimum height=0.8cm, inner sep=3pt] at (2.6,-2.75) {34/34 circuits identical; tampered witnesses rejected};
+    \node[font=\small, text=gray!70!black] at (2.6,-3.55) {4 functions $\cdot$ 7 method families $\cdot$ Groth16 \& UltraHonk $\cdot$ 3 DeFi formulas $\cdot$ one laptop};
+  \end{tikzpicture}
+  \note{
+This slide shows how we avoid writing every circuit three times. We describe each method once, in a small intermediate representation, which we call the IR. From that one description we generate three things. The first is an interpreter, a plain Python program that computes the output with exact arithmetic. That is our reference. The second is a Circom circuit, which is proven with Groth16 and uses R1CS constraints. The third is a Noir circuit, which is proven with UltraHonk and counted in gates.
+
+We then run all three on the same inputs. All 34 circuits give identical outputs. We also tampered with the hints, and the Circom witness rejected the tampered values. That tests whether the circuit really enforces what it should.
+
+Groth16 and UltraHonk are two proof systems. You can think of them as two different printing presses that take the same design file. The grey line summarises the setup: four functions (exp, ln, square root, sigmoid), seven method families, two proof systems, and three DeFi formulas, the Balancer swap, Uniswap tick pricing and Black-Scholes. Our main accuracy measure is the mixed error: relative error for outputs above one, absolute error below one. Everything ran on one laptop, so timings are only indicative; the full setup table is in the backup slides. Timing: about 75 seconds. Transition: the first result compares the methods against one accuracy target.
+  }
+\end{frame}
+
+
+% 7. E1
+\begin{frame}
+  \claim{Lookup tables and global polynomials miss $2^{-20}$; the cheapest piecewise, hybrid and hint methods reach it at 221--484 constraints}
+  \centering
+  \includegraphics[width=0.6\textwidth]{slide_fig_e1}\\[4pt]
+  {\small Target error $2^{-20}$, about $10^{-6}$. Lowest predicted R1CS cost per method family.}
+  \note{
+This is the main comparison, with one accuracy target: an error of two to the minus twenty, which is about one part in a million. Each bar is the configuration of one method family that meets the target with the lowest predicted R1CS cost. The blue bars are Groth16 constraints. The orange bars are UltraHonk gates.
+
+Two things stand out. First, the lookup table with 256 entries and the global polynomial of degree 8 miss the target. Second, the piecewise, hybrid and hint methods do reach it, at between 221 and 484 constraints. The hint method for square root is the cheapest, at 221 constraints, because the prover does the hard work.
+
+Please note that the bars of Padé and Gauss-Legendre are much longer on the blue side. We will come back to that.
+
+Timing: about 70 seconds. Transition: the paper methods, Padé and Gauss-Legendre, look different on the two backends.
+  }
+\end{frame}
+
+% 8. Padé and GL
+\begin{frame}
+  \claim{Padé and Gauss-Legendre cost 1.8--2.9$\times$ more constraints on Groth16 but about the same on UltraHonk}
+  \centering
+  \begin{tabular}{llrr}
+    \toprule
+    Function & Method & Groth16 (R1CS) & UltraHonk (gates) \\
+    \midrule
+    $\exp$ & RR + PWP (hybrid) & 481 & 5491 \\
+    $\exp$ & RR + Padé & 848 & 5258 \\
+    $\exp$ & RR + Gauss-Legendre & \textbf{1405} & 5288 \\
+    $\ln$ & RR + PWP (hybrid) & 484 & 4164 \\
+    $\ln$ & RR + Gauss-Legendre & \textbf{1278} & 4262 \\
+    \bottomrule
+  \end{tabular}
+  \note{
+Here is the evidence for the claim in the title. For exp, the hybrid method needs 481 constraints on Groth16. Padé needs 848, and Gauss-Legendre needs 1405. That is 1.8 and 2.9 times more. For ln, Gauss-Legendre needs 1278 against 484 for the hybrid, which is 2.6 times more.
+
+Now look at the right column. On UltraHonk the same methods need 5258 and 5288 gates for exp, against 5491 for the hybrid. For ln, it is 4262 against 4164. These differ by only a few percent.
+
+The reason is in the proof system. Padé and Gauss-Legendre rely on division, and the remainder must be range checked. In R1CS, each bit of a range check is one constraint. UltraHonk uses lookup tables for range checks, so it is cheap there.
+
+One caveat, which I must say clearly. Gauss-Legendre gives zero bits of error for an honest prover, but the circuit only enforces a tolerance of two to the minus twenty eight. A malicious prover could exploit that. The guaranteed bound is therefore about 4.5 to 7.6 bits, still inside the 12-bit target. The backup slide B1 shows this.
+
+Timing: about 60 seconds. Transition: so the cheapest method depends on the backend. Let us check that directly.
+  }
+\end{frame}
+
+% 9. Backend-aware selection
+\begin{frame}
+  \claim{The cheapest configuration depends on the proof system}
+  \centering
+  \includegraphics[width=0.62\textwidth]{slide_fig_select}\\[4pt]
+  {\small Using the other backend's best setting costs up to \textbf{+101\%} constraints (exp, piecewise polynomial).}
+  \note{
+This figure shows the segment count on the horizontal axis and the extra cost on the vertical axis. A value of zero means that we use the best setting for this backend. The blue line is Groth16 and the orange line is UltraHonk.
+
+Each backend has its own best setting, and the two optima differ in ten of the twelve family and target combinations we tested. For Groth16 the best exp setting uses six segments and degree four, with 421 constraints. For UltraHonk the best setting uses four segments and degree seven, which is 3538 gates. If you choose the UltraHonk setting for Groth16, you pay 101 percent more constraints. That is the number in the caption.
+
+The rule of thumb is that Groth16 likes many small segments with low degree, and UltraHonk likes fewer segments with high degree. So a fixed choice that works well on one backend can be a bad choice on the other.
+
+Timing: about 60 seconds. Transition: the next question is whether we can reduce the cost per evaluation by batching.
+  }
+\end{frame}
+
+% 10. Batching
+\begin{frame}
+  \claim{Batching amortizes UltraHonk's fixed cost: $3464 \rightarrow 244$ gates per sigmoid}
+  \centering
+  \includegraphics[width=0.62\textwidth]{slide_fig_batch}\\[4pt]
+  {\small Sigmoid, symmetric piecewise polynomial ($s{=}5$, $d{=}4$). Groth16 stays at 417 constraints per evaluation.}
+  \note{
+Now the batch experiment. The left panel shows the cost per evaluation when we prove a batch of B evaluations in one circuit. The horizontal axis is B, from 1 to 64.
+
+UltraHonk has a large fixed overhead for each circuit. When we batch, that overhead is shared. The sigmoid goes from 3464 gates for one evaluation to 244 gates for 64, which is the number in the title.
+
+Groth16 does not benefit. Circom does not share work between evaluations here, so the cost stays at 417 constraints per evaluation. The right panel shows prove time. At batch size 64 the Groth16 prover needs about 14 milliseconds per evaluation, and the UltraHonk prover needs about 2.7 milliseconds.
+
+Timing: about 50 seconds. Transition: now let us look at the DeFi formulas, starting with the Balancer swap from the beginning.
+  }
+\end{frame}
+
+% 11. Balancer
+\begin{frame}
+  \claim{Rewriting $1-b^{w}$ removes cancellation: $2.2\times10^{-18}$ error vs $7.3\times10^{-15}$ on-chain; safe rounding gave no overpayments}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.6\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{slide_fig_workload_err}
+    \column{0.38\textwidth}
+    {\small
+    Naive: $1-b^{w}$ with $b\approx 1$ subtracts nearly equal numbers.\\[6pt]
+    Rewritten with $u=\frac{A_i}{B_i+A_i}$ and no such subtraction.\\[6pt]
+    Safe rounding: 0 overpayments in 2000 trades (tested, not proven).}
+  \end{columns}
+  \note{
+This is the first DeFi result. The Balancer formula contains the term one minus b to the power w, where b is close to one for a small trade. On the computer, subtracting two nearly equal numbers throws away many digits. That is called cancellation.
+
+The on-chain Balancer code computes the formula this way. We measured its bit-exact port in our circuit: the maximum relative error is 7.3 times ten to the minus fifteen over 2000 random trades. We rewrote the same quantity in terms of u, which is a small number, so that no near-equal values are subtracted. The maximum error drops to 2.2 times ten to the minus eighteen. The direct formula gives 2.2 times ten to the minus twelve. The rewritten form costs 46 percent more R1CS constraints than the direct formula.
+
+The naive form of the formula also overpays in about half of the trades, because of this error. That is why the accuracy matters for money.
+
+The second part is rounding. We subtract a safety margin of about one times ten to the minus fifteen from the output. On a separate set of trades, that gave zero overpayments. I must be honest: this is validated on test data, not proven.
+
+Timing: about 80 seconds. Transition: the Uniswap formula has a different problem, which is the size of the numbers.
+  }
+\end{frame}
+
+% 12. Uniswap
+\begin{frame}
+  \claim{Uniswap's on-chain algorithm overflows the proof field, and our circuit needs 41\% fewer constraints than a reduced port}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[box/.style={draw, rounded corners, minimum width=4.2cm, minimum height=0.8cm, align=center, font=\small}]
+      \node[box, fill=red!15] (a) at (0,1.0) {TickMath products up to $2^{256}$};
+      \node[box, fill=blue!10] (b) at (0,-0.1) {BN254 field $p\approx 2^{254}$};
+      \node[font=\small\bfseries, red!70!black] at (0,-1.2) {the product does not fit};
+    \end{tikzpicture}
+    \column{0.52\textwidth}
+    \centering
+    \small
+    \begin{tabular}{lrr}
+      \toprule
+      Circuit & R1CS & Gates \\
+      \midrule
+      Reduced Q96 port & 6699 & 6001 \\
+      Ours (exp, range red.) & \textbf{3979} & 9406 \\
+      \bottomrule
+    \end{tabular}\\[6pt]
+    {\footnotesize Ours: $-41\%$ R1CS, $+57\%$ gates. Both about 1 ulp: ours 2.28e-10, port 2.23e-10 (relative).}
+  \end{columns}
+  \note{
+The Uniswap v3 tick-to-price conversion is the second DeFi formula. Its reference code multiplies two 128-bit fixed-point numbers. The product can reach 2 to the 256, but the field used by the proof system, BN254, is about 2 to the 254. So the on-chain algorithm cannot be copied into a circuit as it is. This is the overflow on the top bar.
+
+To get a working circuit, the simplest option is a port with 96 bits of precision. That costs 6699 R1CS constraints in our measurement. Our version uses the range-reduction exp from the earlier slides, and it needs 3979 constraints, which is 41 percent fewer.
+
+Accuracy is the same as the original: after rounding to the output format, the maximum relative error is 2.28 times ten to the minus ten, one unit in the last place at the smallest price. The Q96 port gives 2.23 times ten to the minus ten. The original TickMath has the same error as ours.
+
+Now the honest part. On UltraHonk, our version needs 9406 gates, which is 57 percent more than the port's 6001. So the cheaper choice again depends on the backend. Timing: about 70 seconds. Transition: the last DeFi example is the option price.
+  }
+\end{frame}
+
+% 13. Black-Scholes
+\begin{frame}
+  \claim{Approximating the normal CDF well matters: $1.6\times10^{-13}$ error vs 1--2\% mispricing with shortcuts}
+  \centering
+  \includegraphics[width=0.8\textwidth]{slide_fig_bs_err}\\[4pt]
+  {\small Maximum error relative to spot price, 2000 random options.}
+  \note{
+The Black-Scholes call price needs the normal cumulative distribution function, written with the Greek letter Phi. Many shortcuts exist for it. We compared them on 2000 random options.
+
+Our adaptive version has a maximum error of 1.6 times ten to the minus thirteen, measured relative to the spot price. The generic range-reduction version is about the same. The two shortcuts are a lookup table with 1024 entries, and a logistic curve. Their errors are about 1.2 and 1.9 percent of the spot price. For a trader, that is a real mispricing, not a rounding detail.
+
+A classic floating-point formula, used as a non-ZK reference, is about 1.9 times ten to the minus seven. It is designed for about 7.5 times ten to the minus eight absolute error in the normal distribution, so this size is expected for it. This is a sanity check, not a proof system result.
+
+Timing: about 50 seconds. Transition: now let us be clear about what our results do not show.
+  }
+\end{frame}
+
+% 14. Limitations
+\begin{frame}
+  \claim{The results come from one laptop, small circuits and measured rather than proven error bounds}
+  \begin{itemize}
+    \item One laptop: timings are noisy; constraint and gate counts are exact.
+    \item Circuits are small (under $2^{11}$ constraints); prove times are flat across methods.
+    \item Error bounds are measured on grids and samples, not proven.
+  \end{itemize}
+  \note{
+I want to be upfront about the limits. All measurements come from one laptop, an Intel i7 with 16 threads. Timings are noisy, so we report them only as a rough guide. Constraint and gate counts do not depend on the machine, so those numbers are reliable.
+
+Our circuits are small, under 2 to the 11 constraints. In that range the prover time is almost flat across methods, so we cannot use timing to choose between them. We did not test large circuits.
+
+Finally, the error bounds are measured, not proven. We tested on dense grids and random samples. For the Balancer safe rounding, we validated zero overpayments on test data. A formal proof would need more work.
+
+Timing: about 50 seconds. Transition: here is what you should take away.
+  }
+\end{frame}
+
+% 15. Take-home
+\begin{frame}
+  \claim{Pick the method per function, accuracy target and backend, and fix the formula before the approximation}
+  \begin{itemize}
+    \item Choose the method for each function, error target and proof backend.
+    \item Check cancellation, field overflow and rounding direction first.
+    \item Count constraints or gates on your backend, not only depth.
+  \end{itemize}
+  \note{
+Here is the single message I want you to remember. The best approximation depends on three things: the function, the error target, and the proof backend. No single method wins everywhere.
+
+Also, before you approximate, check the formula itself. In our two DeFi examples, the biggest risks were cancellation, overflow of the field, and the rounding direction. Those mattered more than the choice of approximation.
+
+Finally, measure the cost on the backend you will use. Depth alone did not predict the cost.
+
+Timing: about 60 seconds. Transition: thank you. I am happy to take your questions.
+  }
+\end{frame}
+
+\begin{frame}[standout]
+  Questions?
+  \note{
+Thank you for listening. We are happy to take questions. If a question is about a detail we skipped, the backup slides after this one contain the error analysis, the rescaling ablation, the cost model fit, and the references.
+
+Timing: about 3 minutes for questions.
+  }
+\end{frame}
+
+\appendix
+
+% B0. Setup (moved to backup)
+\begin{frame}
+  \claim{We measured 4 functions, 7 method families, 2 backends and 3 DeFi formulas}
+  \centering
+  \small
+  \begin{tabular}{@{}p{0.26\textwidth}p{0.7\textwidth}@{}}
+    \toprule
+    \textbf{Functions and domains} & $\exp$ on $[-16,16)$, $\ln$ on $[2^{-8},2^{16})$, $\sqrt{\cdot}$ on $[0,2^{16})$, $\sigma$ on $[-16,16)$ \\
+    \textbf{Backends} & Circom 2.2.3 + snarkjs (Groth16); Noir 1.0.0 + Barretenberg (UltraHonk) \\
+    \textbf{DeFi formulas} & Balancer weighted swap; Uniswap v3 tick price; Black-Scholes call \\
+    \textbf{Metrics} & mixed error, error bits, constraints, gates, depth, prove time \\
+    \textbf{Hardware} & Intel i7-1360P laptop, 16 threads, 30 GB RAM \\
+    \bottomrule
+  \end{tabular}
+  \note{
+Here is the experiment in one table. We measured four functions: exp, ln, square root, and the sigmoid. Each has a domain, shown in the table. We compared seven method families. We ran every circuit on two backends, Groth16 through Circom and snarkjs, and UltraHonk through Noir and Barretenberg. For the DeFi part we used three formulas: the Balancer swap from the start, the Uniswap v3 tick-to-price conversion, and the Black-Scholes call price.
+
+The main metric is the mixed error. For inputs above one it is relative error, and below one it is absolute error. We also count constraints and gates, because those are what the proof cost depends on. Everything ran on one laptop, so timings are only indicative.
+
+Timing: about 50 seconds. Transition: the first result compares the methods against one accuracy target.
+  }
+\end{frame}
+
+% B1
+\begin{frame}
+  \claim{Gauss-Legendre's guaranteed error is about 4.5 to 7.6 bits, not 0, because its check allows a tolerance of $2^{-28}$}
+  \centering
+  \begin{tabular}{lr}
+    \toprule
+    Error measure for Gauss-Legendre exp & Error bits \\
+    \midrule
+    Honest prover & 0 \\
+    Guaranteed bound (malicious prover, tolerance $\tau=2^{-28}$) & about 4.5 to 7.6 \\
+    \bottomrule
+  \end{tabular}
+  \note{Backup. The circuit enforces $|\ln\hat y - r|\le\tau$ with $\tau=2^{-28}$, so the output can shift by about $\tau$. Scaled by $2^{32}$ the tolerance alone gives 4 error bits. The quadrature error of the check adds about 0.5 bit for nearest-integer reduction and about 3.6 bits over the full reduction window, giving about 4.5 to 7.6 bits. These are comparable in size to the 4 to 5 bits Sridhar et al. report.}
+\end{frame}
+
+% B2
+\begin{frame}
+  \claim{Lazy rescaling saves 19\% at degree $\le 3$ but is 48\% worse at degree $\ge 7$}
+  \centering
+  \begin{tabular}{lr}
+    \toprule
+    Subset of 634 naive/lazy pairs & Median R1CS saving \\
+    \midrule
+    All pairs & $+3.4\%$ \\
+    Degree $d\le 3$ & $+19.4\%$ \\
+    Degree $d\ge 7$ & $-48.3\%$ \\
+    \bottomrule
+  \end{tabular}
+  \note{Backup. Lazy rescaling truncates only when the field budget would be exceeded. Wide truncations at high degree make the coefficient columns expensive, so the optimizer picks the mode per configuration.}
+\end{frame}
+
+% B3
+\begin{frame}
+  \claim{A linear cost model predicts R1CS constraints well but UltraHonk gates only moderately}
+  \centering
+  \begin{tabular}{lrr}
+    \toprule
+    Backend (255 circuits) & $R^2$ & Median relative residual \\
+    \midrule
+    R1CS (Groth16) & 0.99998 & 1.1\% \\
+    UltraHonk gates & 0.82 & 19\% \\
+    \bottomrule
+  \end{tabular}
+  \note{Backup. R1CS cost is predictable from the IR. UltraHonk cost has fixed overhead and power-of-two sizing, so the optimizer compiles candidates and uses measured gates.}
+\end{frame}
+
+% B4
+\begin{frame}[allowframebreaks]{References}
+  \footnotesize
+  \bibliographystyle{IEEEtran}
+  \bibliography{../bib/references}
+  \note{Backup. Full references for all citations in the talk.}
+\end{frame}
+
+\end{document}

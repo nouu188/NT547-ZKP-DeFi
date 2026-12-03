@@ -1,0 +1,29 @@
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Answer to the research question}
+No single method is cheapest in every setting. The function decides whether range reduction is needed: ln and the Uniswap tick range require it, whereas direct PWP is cheaper for exp on $[-16,16)$ at $f=32$. The backend decides the balance between many segments and high degree: R1CS favors many low-degree segments, while UltraHonk favors fewer, higher-degree segments. For DeFi formulas, the largest accuracy risks came from the formula (cancellation, rounding direction, field overflow).
+
+\subsection{Mechanisms}
+In R1CS a segment selector costs about $2^{s}$ constraints, shared by the $d+1$ coefficient columns, and each range check is a bit decomposition with one constraint per bit. Extra segments are therefore cheap, while the remainder checks of Pad\'{e} and GL are costly. In UltraHonk each coefficient column is a constant-array read whose size costs gates, and range checks are lookups, so fewer, higher-degree segments win. Depth did not predict prover time: the GL exp (depth 6) and PWP exp (depth 10) prove in the same band, and in the batch experiment prover time grew with circuit size.
+
+\subsection{Honest and guaranteed error for GL}
+The GL check enforces $|L_{\mathrm{GL}}(\hat y)-r|\le\tau$, where $L_{\mathrm{GL}}$ is the four-point quadrature of \cref{eq:gl} and $\tau=2^{-28}\approx 3.7\times10^{-9}$. The quadrature error itself is $1.6\times10^{-9}$ for $|r|\le\tfrac{\ln 2}{2}$ and $4.2\times10^{-8}$ at $|r|=\tfrac12$. An honest prover shows 0 error bits for exp, but a malicious prover can shift the output by the sum of these errors: about $5.3\times10^{-9}$ (4.5 bits) with the honest reduction, and about $4.6\times10^{-8}$ (7.6 bits) over the full window $|r|<\tfrac12$ that the circuit accepts. Both stay within the 12-bit target, and they are comparable in magnitude to the 4--5 error bits that Sridhar et al.\ report for GL. The measured errors in this paper use the honest reduction, $|r|\le\tfrac{\ln 2}{2}$. PWP inners cover the whole window, whereas Pad\'{e} and GL errors grow toward $|r|=\tfrac12$; the $(3,3)$ Pad\'{e} approximant has about 8.4 bits at $|r|=\tfrac12$, still within the $2^{-20}$ target. Hint-and-verify square roots and floor-division Pad\'{e} have unique witnesses, so their honest and guaranteed errors coincide.
+
+\subsection{Guidelines for DeFi circuit designers}
+\begin{enumerate}
+  \item Select $(s,d)$ for the backend that verifies the proof, and repeat the selection when that backend changes.
+  \item Use range reduction only where the domain requires it. For exp on $[-16,16)$ at $f=32$, direct PWP needed 421 R1CS constraints against 474 for the best RR+PWP configuration (E2).
+  \item Use hint-and-verify for square roots, pin every hint with a range check or identity, and test that a tampered hint is rejected.
+  \item Rewrite formulas that subtract nearly equal values, such as $1-x^{w}$, before approximating them.
+  \item State the rounding direction and test it on fresh inputs. Safe rounding removed all overpayments in our tests.
+\end{enumerate}
+
+\subsection{Limitations}\label{sec:limits}
+\begin{itemize}
+  \item \textbf{Single machine and small circuits.} All runs used one machine. Single-evaluation circuits are small (at most 7442 constraints and 15142 gates), so timings are dominated by fixed costs and are not comparable across backends (snarkjs versus the native \texttt{bb} binary). Constraint and gate counts are the more reliable comparison.
+  \item \textbf{Empirical error.} Errors were measured on grids, not proven. The exceptions are the exact square-root hint and the algebraic identities of the reformulations.
+  \item \textbf{Safe rounding.} The margin $\delta$ was validated on 15126 separate trades, not proven.
+  \item \textbf{Trusted setup.} Groth16 keys are single-contributor and for benchmarking only; they must not be used in deployment.
+  \item \textbf{Compiler limits.} Circom 2.2.3 needs a raised stack limit for the 4096-entry LUT, which compiled only for $B\le 4$; the Balancer LUT variant therefore has accuracy but no circuit cost. Primitives use $f=32$ only.
+  \item \textbf{On-chain cost.} We measured off-chain verification time and proof size, not on-chain verifier gas.
+\end{itemize}

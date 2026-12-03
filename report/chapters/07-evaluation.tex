@@ -1,0 +1,379 @@
+\chapter{Evaluation}\label{ch:evaluation}
+
+This chapter reports the five experiments of the study. Section~\ref{sec:eval-setup} defines the metrics and the grids. Sections~\ref{sec:res-e1} to~\ref{sec:res-e4} report the main comparison (E1), the backend-aware selection (E2), the batch amortisation (E3) and the ablations and DeFi workloads (E4 and the Balancer and Uniswap parts of the workloads). Section~\ref{sec:res-bs} reports the Black--Scholes workload (E5), Section~\ref{sec:res-cost} the cost model, and Section~\ref{sec:threats} the threats to validity. All values are taken from the CSV files in \texttt{code/results/}, and the file is named where a table is introduced.
+
+Chapter~\ref{ch:reproduction} tested the paper's Pad\'{e} and GL methods against a piecewise polynomial at matched settings, and it found that the cost ranking of these methods depends on the backend (\cref{tab:cost}). The experiments in this chapter extend that comparison to every family, to the backend-aware selection, to the batch size and to the DeFi workloads. The Pad\'{e} and GL results of Chapter~\ref{ch:reproduction} are therefore the reference for the results below, and the E1 and E2 tables use the same two backends.
+
+\section{Setup, metrics and grids}\label{sec:eval-setup}
+\paragraph{Experiments.} \cref{tab:experiments} lists the five experiments. Each one writes a CSV file, and the figures are generated from those files.
+
+\begin{table}[t]
+  \centering
+  \caption{Experiments E1 to E5 and their output files.}
+  \label{tab:experiments}
+  \footnotesize
+  \begin{tabular}{lp{7.6cm}p{5.0cm}}
+    \toprule
+    ID & Scope & Output \\
+    \midrule
+    E1 & Main comparison of the method families at $\varepsilon\in\{2^{-12},2^{-20}\}$, with proving & \texttt{bench\_e1.csv}, \texttt{best\_r1cs.csv} \\
+    E2 & Backend-aware selection over 216 configurations compiled on both backends & \texttt{bench\_e2.csv}, \texttt{e2\_selection.csv} \\
+    E3 & Batch amortisation for $B\in\{1,4,16,64\}$ & \texttt{bench\_e3.csv} \\
+    E4 & Ablations (lazy vs naive rescaling, range reduction on and off) and the Balancer and Uniswap workloads & \texttt{ablation\_*.csv}, \texttt{workloads\_accuracy.csv}, \texttt{bench\_e4.csv} \\
+    E5 & Black--Scholes call, four variants and the float64 reference & \texttt{bench\_e5.csv}, \texttt{workloads\_accuracy.csv} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Metrics.} The error of an output $\hat y$ against the exact value $y$ is the mixed error
+\begin{equation}\label{eq:mix}
+  e_{\mathrm{mix}}(x)=\frac{|\hat y-y|}{\max(1,|y|)},
+\end{equation}
+which is absolute error for $|y|<1$ and relative error otherwise. The maximum over a grid gives the error in bits, $\log_2\max(1,\max_x e_{\mathrm{mix}}(x)\,2^{f})$. This is the same unit as the bit errors of Sridhar et al.~\cite{sridhar2026efficiently}. An error of $e$ at scale $f$ therefore has $\log_2(e\,2^{f})$ bits, and a target of $\varepsilon=2^{-20}$ at $f=32$ allows $12$ bits. The targets $\varepsilon\in\{2^{-12},2^{-20}\}$ are applied to the mixed error. The mixed error is undefined for the Black--Scholes price, where the normalised error $|\hat C-C|/S$ is used instead.
+
+Costs are measured in R1CS constraints (\texttt{snarkjs r1cs info}, reported as \texttt{circom\_constraints}), ACIR opcodes (\texttt{nargo info}), and UltraHonk gates (\texttt{bb gates}). Timings are medians of five runs after one warm-up. Across the 62 proved circuits, the interquartile range (IQR) of the prove time has a median of 2.8\% of the median time for Groth16 (maximum 8.9\%) and 5.6\% for UltraHonk (maximum 15.7\%). The Groth16 proofs are about 805 bytes in JSON form, and the UltraHonk proofs are 14,656 bytes. Constraint and gate counts do not depend on the machine, so they are the more reliable comparison.
+
+\paragraph{Grids.} Functions are evaluated on $\exp$ over $[-16,16)$, $\ln$ over $[2^{-8},2^{16})$, $\sqrt{x}$ over $[0,2^{16})$ and $\sigma$ over $[-16,16)$, all at $f=32$. The grid contains every segment boundary of a method with its two neighbours, 4096 evenly spaced inputs, and 4096 uniform random inputs drawn with seed 547. The references are mpmath values at 60 digits.
+
+\paragraph{Correctness gate.} Every circuit passes the gate of Section~\ref{sec:impl-crosscheck} before any of its numbers is reported. In the current run all 34 circuits pass with two endpoints and eight random inputs. Every benchmarked circuit also passed an exact three-input check during the E-runs.
+
+\section{E1: main comparison}\label{sec:res-e1}
+\cref{tab:main} gives, for each method family, the configuration that meets $\varepsilon=2^{-20}$ with the lowest predicted R1CS cost, together with its error bits, constraints, gates, depth and Groth16 and UltraHonk prove times. These are the optimizer's picks by predicted cost, not by measured cost: measured selection in E2 finds configurations up to 8\% cheaper (for example, exp PWP at $\varepsilon=2^{-12}$ with $(s,d)=(5,4)$ uses 356 constraints, against 386 for the E1 pick), and the IR prediction underestimates measured constraints by 1.03 to 1.91 times (median 1.20). \cref{tab:main12} gives the same comparison at $\varepsilon=2^{-12}$.
+
+\begin{table}[t]
+  \centering
+  \caption{Configuration per family meeting $\varepsilon=2^{-20}$ with the lowest predicted R1CS cost (E1, \texttt{bench\_e1.csv}). Err.\ bits are $\log_2\max(1,e_{\mathrm{mix}}2^{32})$, so the target allows 12 bits. Bold marks the minimum per function. The GL 0.0 is for the honest prover; its guaranteed bound is about 4.5 to 7.6 bits (Section~\ref{sec:gl-honest}). $^{*}$Trivial depth of a hint-based output.}
+  \label{tab:main}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llcrrrrrr}
+    \toprule
+    Function & Family & Config & Err.\ bits & R1CS & UH gates & Depth & G16 prove (s) & bb prove (s) \\
+    \midrule
+    $\exp$ & PWP & $s{=}6$, $d{=}4$ & 11.4 & \textbf{421} & \textbf{3753} & 10 & 0.336 & 0.092 \\
+    $\exp$ & RR+PWP & $s{=}5$, $d{=}2$ & 9.4 & 481 & 5491 & 8 & 0.326 & 0.102 \\
+    $\exp$ & RR+Pad\'{e} & $m{=}3$ & 4.7 & 848 & 5258 & 6 & 0.360 & 0.101 \\
+    $\exp$ & RR+GL & $n{=}4$ & 0.0 & 1405 & 5288 & 6 & 0.378 & 0.097 \\
+    $\ln$ & RR+PWP & $s{=}5$, $d{=}2$ & 10.4 & \textbf{484} & \textbf{4164} & 12 & 0.326 & 0.089 \\
+    $\ln$ & RR+GL & $n{=}4$ & 11.7 & 1278 & 4262 & 0$^{*}$ & 0.384 & 0.100 \\
+    $\sqrt{x}$ & hint & exact floor & 0.0 & 221 & 3466 & 0$^{*}$ & 0.318 & 0.088 \\
+    $\sigma$ & sym+PWP & $s{=}5$, $d{=}4$ & 8.9 & \textbf{417} & \textbf{3464} & 11 & 0.326 & 0.095 \\
+    $\sigma$ & exp+div & $s{=}4$, $d{=}2$ & 10.4 & 675 & 5408 & 1$^{*}$ & 0.338 & 0.099 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{The same comparison at $\varepsilon=2^{-12}$ (E1, \texttt{bench\_e1.csv}). The target allows 20 bits. The exp GL row is the same configuration as at $2^{-20}$ ($n{=}4$), and its honest error bits are 0.0 as before.}
+  \label{tab:main12}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llcrrr}
+    \toprule
+    Function & Family & Config & Err.\ bits & R1CS & UH gates \\
+    \midrule
+    $\exp$ & PWP & $s{=}6$, $d{=}3$ & 16.7 & 386 & 3462 \\
+    $\exp$ & RR+PWP & $s{=}5$, $d{=}1$ & 18.0 & 438 & 5416 \\
+    $\exp$ & RR+Pad\'{e} & $m{=}2$ & 14.9 & 764 & 5261 \\
+    $\exp$ & RR+GL & $n{=}4$ & 0.0 & 1405 & 5288 \\
+    $\ln$ & RR+PWP & $s{=}4$, $d{=}1$ & 19.9 & 408 & 4010 \\
+    $\ln$ & RR+GL & $n{=}3$ & 16.7 & 1028 & 4252 \\
+    $\sqrt{x}$ & hint & exact floor & 0.0 & 221 & 3466 \\
+    $\sigma$ & sym+PWP & $s{=}5$, $d{=}2$ & 18.4 & 347 & 3160 \\
+    $\sigma$ & exp+div & $s{=}4$, $d{=}1$ & 18.0 & 632 & 5371 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Baselines.} \cref{tab:baselines} lists the LUT and global-polynomial baselines. Neither meets either target. The LUT with $s=8$ has 26.0 to 35.5 error bits, and the global polynomial with $d=8$ has 29.2 to 48.0 error bits, against the 12 bits allowed at $\varepsilon=2^{-20}$. The global polynomial is less accurate than the LUT for every function, and both miss the target. A single polynomial of degree 8 over these domains is not accurate enough, and 256 uniform segments with midpoint values are not accurate enough either.
+
+\begin{table}[t]
+  \centering
+  \caption{Baselines that miss both targets (E1). Err.\ bits are the mixed error bits, and R1CS and UH are the measured counts. The configuration is $s=8$ for the LUT and $d=8$ for the global polynomial.}
+  \label{tab:baselines}
+  \footnotesize
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Function & Baseline & Err.\ bits & R1CS & UH gates & G16 prove (s) & bb prove (s) \\
+    \midrule
+    $\exp$ & LUT & 28.0 & 599 & 3623 & 0.349 & 0.099 \\
+    $\exp$ & GPOLY & 48.0 & 1003 & 3637 & 0.340 & 0.088 \\
+    $\ln$ & LUT & 32.9 & 621 & 4230 & 0.335 & 0.091 \\
+    $\ln$ & GPOLY & 34.6 & 733 & 3002 & 0.341 & 0.082 \\
+    $\sqrt{x}$ & LUT & 35.5 & 619 & 4229 & 0.326 & 0.096 \\
+    $\sqrt{x}$ & GPOLY & 39.1 & 739 & 4220 & 0.342 & 0.093 \\
+    $\sigma$ & LUT & 26.0 & 599 & 3623 & 0.346 & 0.101 \\
+    $\sigma$ & GPOLY & 29.2 & 770 & 3302 & 0.338 & 0.085 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Findings.} At $\varepsilon=2^{-20}$ the exp PWP circuit has the fewest R1CS constraints for exp (421) and the fewest UltraHonk gates among the E1 picks (3753). The E2 UltraHonk optimum at this target, $(s,d)=(4,7)$, uses 3538 gates but 848 constraints. Sigmoid with symmetry folding is the cheapest E1 pick for sigmoid (417 constraints, 3464 gates). The hint-and-verify square root is exact and uses 221 constraints. The LUT and global-polynomial square roots, at 619 and 739 constraints, miss both targets.
+
+The Pad\'{e} and GL variants of exp need 1.8 to 2.9 times the R1CS constraints of the hybrid range-reduction circuit (848 and 1405 against 481). The GL variant of ln needs 2.6 times (1278 against 484). In UltraHonk, however, the same variants lie within 5\% of the hybrid counts (5258 and 5288 against 5491, and 4262 against 4164). The likely explanation is the range-check cost. Pad\'{e} and GL divide by a hint and then check the remainder with a range check. In R1CS a range check is a bit decomposition with one constraint per bit, but in UltraHonk it is a lookup. The ranking of the methods is therefore backend-dependent.
+
+Range reduction is not free. For exp on $[-16,16)$ at $f=32$, direct PWP is cheaper than RR+PWP on both backends (421 against 481 constraints, and 3753 against 5491 gates). Range reduction is required for ln over $[2^{-8},2^{16})$, where direct PWP has a best mixed error of 0.84, and it is the only way to cover the wide dynamic range of the Uniswap ticks.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{fig_e1}
+  \caption{Constraints (R1CS, blue) and UltraHonk gates (vermillion) of the lowest-predicted-cost configuration per family at $\varepsilon=2^{-20}$ (E1). Labels give the measured values from \texttt{bench\_e1.csv}.}
+  \label{fig:e1}
+\end{figure}
+
+Single-evaluation prover time is nearly flat across methods: 0.32 to 0.38 s for Groth16 and 0.08 to 0.10 s for UltraHonk (medians of five runs, \cref{tab:main}). The circuits have fewer than $2^{11}$ constraints and $2^{13}$ gates, so fixed costs dominate the prover time, and the multiplicative depth does not predict it. The GL exp has depth 6 and the PWP exp depth 10, and they prove in the same band.
+
+\subsection{The honest and guaranteed error of GL}\label{sec:gl-honest}
+The GL check enforces $|\hat L-r|\le\tau$ with $\tau=2^{-28}$, where $\hat L$ is the four-point quadrature of $\ln$ and not $\ln$ itself. The check tolerance alone corresponds to $\log_2(\tau\,2^{32})=4$ bits, and the quadrature error adds to it. An honest prover therefore shows 0 error bits for exp in \cref{tab:main}. A malicious prover can choose any $\hat y$ that passes the check. With the nearest-integer reduction $|r|\le\ln2/2$ the guaranteed error is about 4.5 bits, and over the full reduction window $|r|<\tfrac12$ it is about 7.6 bits. Both values are inside the 12-bit target of $\varepsilon=2^{-20}$, and they are comparable in magnitude to the 4 to 5 error bits that Sridhar et al.\ report~\cite{sridhar2026efficiently}. The hint-and-verify square root and the floor-division Pad\'{e} have unique witnesses, so their honest and guaranteed errors coincide.
+
+\section{E2: backend-aware selection}\label{sec:res-e2}
+E2 compiles 216 configurations of three families on both backends, and it records the measured constraints and gates of each. \cref{tab:select} lists, for each target and family, the cheapest configuration under each backend's own cost, and the other backend's optimum with its costs. The sweep covers only these 216 configurations, so its optima can differ from the E1 picks. For example, at $\varepsilon=2^{-12}$ the E2 optimum $(5,4)$ uses 356 constraints, against 386 for the E1 pick in \cref{tab:main12}.
+
+\begin{table}[t]
+  \centering
+  \caption{Backend-specific optima by target (E2, \texttt{bench\_e2.csv}). Each row gives the cheapest configuration of the family under the stated backend's cost, with its measured R1CS constraints and UltraHonk gates. The last column gives the other backend's optimum with its R1CS and UltraHonk values. The grid is the 216-configuration E2 set.}
+  \label{tab:select}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llllrrrr}
+    \toprule
+    $\varepsilon$ & Family & Optimal for & $(s,d)$ & R1CS & UH gates & \multicolumn{2}{c}{Other backend's optimum} \\
+    \midrule
+    $2^{-12}$ & exp PWP & R1CS & $(5,4)$ & 356 & 3402 & \multicolumn{2}{c}{$(4,5)$: 358, 3089} \\
+    & & UH & $(4,5)$ & 358 & 3089 & \multicolumn{2}{c}{$(5,4)$: 356, 3402} \\
+    & exp RR+PWP & R1CS & $(2,2)$ & 422 & 5444 & \multicolumn{2}{c}{$(0,4)$: 450, 5233} \\
+    & & UH & $(0,4)$ & 450 & 5233 & \multicolumn{2}{c}{$(2,2)$: 422, 5444} \\
+    & $\sigma$ sym+PWP & R1CS & $(5,2)$ & 347 & 3160 & \multicolumn{2}{c}{$(2,5)$: 393, 3001} \\
+    & & UH & $(2,5)$ & 393 & 3001 & \multicolumn{2}{c}{$(5,2)$: 347, 3160} \\
+    \addlinespace
+    $2^{-16}$ & exp PWP & R1CS & $(5,5)$ & 391 & 3294 & \multicolumn{2}{c}{same optimum} \\
+    & exp RR+PWP & R1CS & $(3,2)$ & 431 & 5297 & \multicolumn{2}{c}{$(0,5)$: 694, 5258} \\
+    & & UH & $(0,5)$ & 694 & 5258 & \multicolumn{2}{c}{$(3,2)$: 431, 5297} \\
+    & $\sigma$ sym+PWP & R1CS & $(5,3)$ & 382 & 3236 & \multicolumn{2}{c}{$(3,5)$: 402, 3038} \\
+    & & UH & $(3,5)$ & 402 & 3038 & \multicolumn{2}{c}{$(5,3)$: 382, 3236} \\
+    \addlinespace
+    $2^{-20}$ & exp PWP & R1CS & $(6,4)$ & 421 & 3753 & \multicolumn{2}{c}{$(4,7)$: 848, 3538} \\
+    & & UH & $(4,7)$ & 848 & 3538 & \multicolumn{2}{c}{$(6,4)$: 421, 3753} \\
+    & exp RR+PWP & R1CS & $(3,3)$ & 474 & 5316 & \multicolumn{2}{c}{$(0,5)$: 694, 5258} \\
+    & & UH & $(0,5)$ & 694 & 5258 & \multicolumn{2}{c}{$(3,3)$: 474, 5316} \\
+    & $\sigma$ sym+PWP & R1CS & $(5,4)$ & 417 & 3464 & \multicolumn{2}{c}{$(4,5)$: 419, 3149} \\
+    & & UH & $(4,5)$ & 419 & 3149 & \multicolumn{2}{c}{$(5,4)$: 417, 3464} \\
+    \addlinespace
+    $2^{-24}$ & exp PWP & R1CS & $(6,5)$ & 456 & 3709 & \multicolumn{2}{c}{same optimum} \\
+    & exp RR+PWP & R1CS & $(4,3)$ & 491 & 5435 & \multicolumn{2}{c}{$(0,7)$: 1182, 5282} \\
+    & & UH & $(0,7)$ & 1182 & 5282 & \multicolumn{2}{c}{$(4,3)$: 491, 5435} \\
+    & $\sigma$ sym+PWP & R1CS & $(5,5)$ & 452 & 3356 & \multicolumn{2}{c}{$(4,6)$: 454, 3185} \\
+    & & UH & $(4,6)$ & 454 & 3185 & \multicolumn{2}{c}{$(5,5)$: 452, 3356} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The table shows the pattern that motivates the selection step. Where the two optima differ, the R1CS optimum has more segments and lower degree than the UltraHonk optimum. At $\varepsilon=2^{-20}$, the cost of using the other backend's optimum is 101\% more constraints for exp PWP (848 against 421), 46\% more constraints for exp RR+PWP (694 against 474), and 0.5\% more for sigmoid. In UltraHonk the same cross-penalties are 6\% for exp PWP, 1\% for exp RR+PWP and 10\% for sigmoid. The two optima differ in 10 of the 12 (family, target) combinations (three families at four targets). They coincide only for exp PWP at $\varepsilon=2^{-16}$ and $2^{-24}$, where the same $(s,d)$ is optimal on both backends, so the optima do not differ at every target.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig_select}
+  \caption{Cost above each backend's family optimum (\%) against segment bits $s$ at $\varepsilon=2^{-20}$, for three families (E2). At $\varepsilon=2^{-20}$, the R1CS (Groth16) and UltraHonk optima lie at different $s$ in all three panels.}
+  \label{fig:select}
+\end{figure}
+
+\paragraph{Mechanism.} In R1CS a constant table costs a one-hot selector of about $2^{s}$ constraints, which is shared by all $d+1$ coefficient columns, because each column is a free linear combination of the selector. Extra segments are therefore cheap, while each extra degree costs one constraint per multiplication. In UltraHonk each coefficient column is a constant array read by index, and the array size and the reads cost gates. A multiplication is one gate. Fewer, higher-degree segments therefore win. The UltraHonk prover also works on the next power of two, so gate savings change the prove time only at the boundaries.
+
+\section{E3: batch amortisation}\label{sec:res-e3}
+E3 evaluates $B$ independent instances of the same circuit in one proof. In R1CS the cost per evaluation stays constant, because Circom does not share constraints across instances. In UltraHonk the fixed overhead is amortised, so the gates per evaluation fall as $B$ grows. \cref{tab:batch} gives the measured values for three configurations. At $B=64$ the sigmoid PWP needs 244 UltraHonk gates per evaluation against 3464 at $B=1$, and its total UltraHonk gate count (15636) is below its R1CS count (26688).
+
+\begin{table}[t]
+  \centering
+  \caption{Batch amortisation (E3, \texttt{bench\_e3.csv}). Totals are for one proof of $B$ instances. Per-evaluation values are the totals divided by $B$. Times are medians of five runs. The sigmoid LUT is $s{=}8$, the sigmoid PWP is $s{=}5$, $d{=}4$, and the exp RR+PWP is $s{=}5$, $d{=}2$.}
+  \label{tab:batch}
+  \footnotesize
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    Circuit & $B$ & R1CS & R1CS / eval & UH gates & UH / eval & G16 prove / eval (ms) & bb prove / eval (ms) \\
+    \midrule
+    Sigmoid LUT & 1 & 599 & 599 & 3623 & 3623 & 351.2 & 88.9 \\
+    & 4 & 2396 & 599 & 4415 & 1104 & 96.3 & 26.8 \\
+    & 16 & 9584 & 599 & 7589 & 474 & 35.7 & 7.5 \\
+    & 64 & 38336 & 599 & 20285 & 317 & 18.8 & 3.5 \\
+    \addlinespace
+    Sigmoid PWP & 1 & 417 & 417 & 3464 & 3464 & 322.8 & 85.1 \\
+    & 4 & 1668 & 417 & 4041 & 1010 & 93.5 & 23.0 \\
+    & 16 & 6672 & 417 & 6360 & 398 & 30.3 & 7.3 \\
+    & 64 & 26688 & 417 & 15636 & 244 & 14.0 & 2.7 \\
+    \addlinespace
+    Exp RR+PWP & 1 & 481 & 481 & 5491 & 5491 & 327.7 & 93.6 \\
+    & 4 & 1924 & 481 & 6696 & 1674 & 90.3 & 26.7 \\
+    & 16 & 7696 & 481 & 11529 & 721 & 29.4 & 8.5 \\
+    & 64 & 30784 & 481 & 30861 & 482 & 14.5 & 4.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{fig_batch}
+  \caption{Per-evaluation R1CS constraints (flat), UltraHonk gates (falling) and prove time (log scale) against batch size $B$ (E3), for sigmoid LUT ($s{=}8$), sigmoid PWP ($s{=}5$, $d{=}4$) and exp RR+PWP ($s{=}5$, $d{=}2$).}
+  \label{fig:batch}
+\end{figure}
+
+The LUT is less accurate than the polynomial at a higher cost per evaluation on both backends. Its mixed error is $1.6\times10^{-2}$, against $1.1\times10^{-7}$ for the sigmoid PWP. A LUT with $s=12$ reaches $9.8\times10^{-4}$ at 8283 constraints for $B=1$, and 33132 constraints for $B=4$. Circom 2.2.3 compiles it only with a raised stack limit, because the default stack overflows (exit code $-6$). The $B=16$ case of this LUT failed to compile in the E3 run, and it was not retried.
+
+\section{E4: ablations and the Balancer and Uniswap workloads}\label{sec:res-e4}
+
+\subsection{Ablations}\label{sec:res-ablation}
+\cref{tab:ablation} summarises two ablations. The first compares lazy and naive rescaling for the same $(s,d)$ over 634 pairs. Lazy rescaling lowers the R1CS count by 3.4\% in the median over all pairs, but its effect depends on the degree. The saving is +19.4\% for $d\le 3$ and $-48.3\%$ for $d\ge 7$, because a wide truncation at high degree is more expensive than the truncations it removes. Lazy mode was cheaper in 342 pairs and dearer in the rest, and it was more accurate in 69 pairs and less accurate in 76. The median number of truncations per circuit falls from 7 (naive) to 3 (lazy). The optimizer selects lazy mode in every E1 and E2 optimum.
+
+The second ablation compares range reduction on and off at matched error. For exp, direct PWP is cheaper than RR+PWP at both targets, by a factor of 1.19 to 1.20 in the predicted count and 1.13 to 1.14 in the measured count. The predicted rows use the IR prediction, and the measured rows use the compiled counts of the E1 configurations. For ln, direct PWP is infeasible at both targets, so range reduction is the only option.
+
+\begin{table}[t]
+  \centering
+  \caption{Ablations (E4, \texttt{ablation\_rescale.csv}, \texttt{ablation\_rr.csv}, \texttt{bench\_e1.csv}). Savings are the change in R1CS constraints from the naive to the lazy mode, with a positive value meaning lazy is cheaper.}
+  \label{tab:ablation}
+  \footnotesize
+  \begin{tabular}{llr}
+    \toprule
+    Comparison & Subset & Value \\
+    \midrule
+    Lazy vs naive rescaling & all 634 pairs (median saving) & $+3.4\%$ \\
+    & $d\le 3$ & $+19.4\%$ \\
+    & $d\ge 7$ & $-48.3\%$ \\
+    & exp / sigmoid / ln / sqrt (medians) & $+8.3\%$ / $+6.2\%$ / $-0.6\%$ / $-6.8\%$ \\
+    \midrule
+    RR on exp, predicted R1CS & $\varepsilon=2^{-12}$: direct 305, RR 364 & ratio 1.19 \\
+    & $\varepsilon=2^{-20}$: direct 338, RR 405 & ratio 1.20 \\
+    RR on exp, measured R1CS & $\varepsilon=2^{-12}$: direct 386, RR 438 & ratio 1.13 \\
+    & $\varepsilon=2^{-20}$: direct 421, RR 481 & ratio 1.14 \\
+    RR on ln & $\varepsilon=2^{-12}$ and $2^{-20}$ & direct infeasible \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Balancer out-given-in (W1)}\label{sec:res-w1}
+The Balancer workload uses $f=64$, 50/50, 80/20 and 20/80 pools, and 2000 random trades per pool with a fixed seed. Each trade is an input between $1$ and $0.3\,B_i$ (the Balancer cap), with balances between $10^{18}$ and $10^{27}$ wei. The reference is the exact formula evaluated with mpmath. \cref{tab:w1} reports the maximum relative error, the fraction of trades where the circuit pays more than the exact amount (overpay), and the costs for the 50/50 pool, where timings were measured. The accuracy results for the other pools are in \cref{tab:w1pools}.
+
+\begin{table}[t]
+  \centering
+  \caption{Balancer 50/50 pool, 2000 trades (E4, \texttt{bench\_e4.csv} and \texttt{workloads\_accuracy.csv}). Overpay is the fraction of trades with output above the exact value. The on-chain port is a Python reference, not a circuit. The LUT variant (s=12) did not compile in Circom (Section~\ref{sec:res-e3}).}
+  \label{tab:w1}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Variant & Max.\ rel.\ err. & Overpay & R1CS & UH gates & G16 / bb prove (s) \\
+    \midrule
+    Direct (adaptive) & $2.2\times10^{-12}$ & 0.489 & 3552 & 4251 & 0.371 / 0.088 \\
+    Generic RR & $8.2\times10^{-13}$ & 0.477 & 4267 & 7704 & 0.426 / 0.109 \\
+    Cancellation-free & $2.2\times10^{-18}$ & 0.527 & 5170 & 4630 & 0.433 / 0.085 \\
+    Cancellation-free, safe & $1.0\times10^{-15}$ & 0.000 & 5309 & 4638 & 0.446 / 0.090 \\
+    On-chain port (Python) & $7.3\times10^{-15}$ & 0.000 & -- & -- & -- \\
+    LUT, $s{=}12$ & $2.8\times10^{-1}$ & 0.489 & \multicolumn{2}{c}{did not compile} & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Balancer accuracy on the three pools (\texttt{workloads\_accuracy.csv}, 2000 trades each). The 80/20 and 20/80 pools are not timed. The measured circuit costs for the 80/20 pool are in E4 (\texttt{bench\_e4.csv}): adaptive 3946 R1CS and 7909 UH gates, cancellation-free 5378 and 6183.}
+  \label{tab:w1pools}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llrrr}
+    \toprule
+    Pool & Variant & Max.\ rel.\ err. & Median rel.\ err. & Overpay \\
+    \midrule
+    50/50 & on-chain port & $7.3\times10^{-15}$ & $4.1\times10^{-18}$ & 0.000 \\
+    80/20 & on-chain port & $7.2\times10^{-15}$ & $6.1\times10^{-18}$ & 0.000 \\
+    20/80 & on-chain port & $4.3\times10^{-10}$ & $2.9\times10^{-13}$ & 0.000 \\
+    50/50 & cancellation-free & $2.2\times10^{-18}$ & $8.6\times10^{-19}$ & 0.527 \\
+    80/20 & cancellation-free & $1.7\times10^{-18}$ & $7.4\times10^{-19}$ & 0.513 \\
+    20/80 & cancellation-free & $2.3\times10^{-18}$ & $8.8\times10^{-19}$ & 0.508 \\
+    50/50 & cancellation-free, safe & $1.0\times10^{-15}$ & $1.0\times10^{-15}$ & 0.000 \\
+    80/20 & cancellation-free, safe & $1.0\times10^{-15}$ & $1.0\times10^{-15}$ & 0.000 \\
+    20/80 & cancellation-free, safe & $1.0\times10^{-15}$ & $1.0\times10^{-15}$ & 0.000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The direct formula has a maximum relative error of $2.2\times10^{-12}$ and overpays in 48.9\% of the trades. The cause is cancellation in $1-b^{w}$. The cancellation-free form lowers the maximum error to $2.2\times10^{-18}$, against $2.2\times10^{-12}$ for the direct formula and $7.3\times10^{-15}$ for the on-chain port. The port is computed at 18-decimal precision and the circuit at $f=64$, so the comparison with the port mixes formula and precision effects, and only the orders of magnitude are meaningful. On the 20/80 pool the on-chain port reaches $4.3\times10^{-10}$ (Table~\ref{tab:w1pools}). The cancellation-free form still overpays in 52.7\% of the trades. The remaining error is small and of either sign, so about half of the outputs lie above the exact value. The safe variant subtracts $\lceil\delta A_o\rceil$ with $\delta=18447/2^{64}\approx1.0\times10^{-15}$, and overpays in none of the 2000 trades, at a maximum error of $1.0\times10^{-15}$. The cancellation-free circuit costs 5170 constraints (46\% more than the direct formula's 3552) and 4630 UltraHonk gates (9\% more than its 4251). The margin $\delta$ was validated on 15126 separate trades, and it is not proven.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{fig_workload_err}
+  \caption{Maximum relative error against the exact value, on a log scale, for the Balancer variants and the on-chain port on the three pools (E4). The LUT variant ($s=12$) has error $0.28$ on the 50/50 pool and $0.40$ on the 80/20 pool, and it did not compile.}
+  \label{fig:workload}
+\end{figure}
+
+\subsection{Uniswap v3 tick pricing (W2)}\label{sec:res-w2}
+The Uniswap workload takes an integer tick and returns the square-root price at Q64.96 (Equation~\eqref{eq:tick}). The data set contains 20001 evenly spaced ticks over $[-887272,887272]$, plus every tick with $|t|<1000$. The reference is the exact value at 80 digits. \cref{tab:w2} compares the Q96 port of TickMath with the \emph{ours} circuit.
+
+\begin{table}[t]
+  \centering
+  \caption[Uniswap v3 sqrt-price workload]{Uniswap v3 sqrt-price, 20001 evenly spaced ticks (E4, \texttt{bench\_e4.csv}, \texttt{workloads\_accuracy.csv}). Errors are relative to the exact value after rounding to the Q64.96 integer. The guard value is the \emph{ours} circuit's pre-rounding value.}
+  \label{tab:w2}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Variant & Max.\ rel.\ err. & Before rounding & R1CS & UH gates & G16 / bb (s) \\
+    \midrule
+    Q96 port (TickMath) & $2.23\times10^{-10}$ & -- & 6699 & 6001 & 0.437 / 0.089 \\
+    Ours (RR+PWP, $s{=}8$, $d{=}8$) & $2.28\times10^{-10}$ & $7.6\times10^{-29}$ & 3979 & 9406 & 0.376 / 0.116 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\emph{Ours} uses 41\% fewer R1CS constraints than the port (3979 against 6699), but it uses 57\% more UltraHonk gates (9406 against 6001). This is the backend effect again. The 256-row, 9-column coefficient table is cheap in R1CS and expensive in UltraHonk. The maximum relative error of \emph{ours} before rounding is $7.6\times10^{-29}$ ($\approx 2^{-93.4}$). After rounding to the Q64.96 integer, the maximum error against the exact value is $2.28\times10^{-10}$. This is one unit in the last place at the smallest price, the same as TickMath itself against the exact value ($2.28\times10^{-10}$). The Q96 port reaches $2.23\times10^{-10}$ on the same ticks. Against the Python TickMath port, \emph{ours} differs by at most $4.7\times10^{-20}$ in relative terms, and the two outputs are bit-identical on 51\% of the 20001 ticks and on 99.6\% of the ticks with $|t|<1000$. The Q96 port differs from the TickMath port by up to $2.3\times10^{-10}$, which is the Q96 resolution, and it is bit-identical on only 0.01\% of the ticks. On the small ticks the port's maximum error against the exact value is $1.2\times10^{-28}$, against $1.3\times10^{-29}$ for \emph{ours}.
+
+\section{E5: Black--Scholes call (W3)}\label{sec:res-bs}
+The Black--Scholes workload evaluates the call price of Equation~\eqref{eq:bs} with four variants. The \emph{adaptive} variant uses the PWP ln, the PWP exp for the discount factor, the symmetric-fold PWP for $\Phi$, and the exact square-root hint. The \emph{generic RR} variant uses the range-reduced ln and exp, with the same $\Phi$. The \emph{LUT $\Phi$} and \emph{logistic $\Phi$} variants replace $\Phi$ by a 1024-entry table and by $\sigma(1.702x)$. Each variant is evaluated on 2000 random options drawn with seed 547 and on 84 edge cases. The reference is mpmath at 50 digits, and the error is normalised by the spot price $S$. A float64 Abramowitz and Stegun 26.2.17 implementation is added as a non-ZK reference.
+
+\begin{table}[t]
+  \centering
+  \caption[Black--Scholes call workload]{Black--Scholes call, random set of 2000 options (E5, \texttt{bench\_e5.csv}, \texttt{workloads\_accuracy.csv}). Error is $|\hat C-C|/S$. The float64 row is not a circuit and has no cost. Overpay is the fraction of options with $\hat C>C$. The timings are medians of five runs.}
+  \label{tab:bs}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    Variant & Max.\ err./$S$ & Median err./$S$ & Overpay & R1CS & UH gates & G16 prove (s) & bb prove (s) \\
+    \midrule
+    Adaptive & $1.6\times10^{-13}$ & $3.1\times10^{-14}$ & 0.456 & 6289 & 13143 & 0.451 & 0.150 \\
+    Generic RR & $1.6\times10^{-13}$ & $3.1\times10^{-14}$ & 0.449 & 6883 & 15142 & 0.467 & 0.155 \\
+    LUT $\Phi$ ($s{=}10$) & $1.2\times10^{-2}$ & $2.2\times10^{-3}$ & 0.489 & 7442 & 11683 & 0.476 & 0.144 \\
+    Logistic $\Phi$ & $1.9\times10^{-2}$ & $7.5\times10^{-3}$ & 0.653 & 6289 & 14020 & 0.459 & 0.150 \\
+    A\&S 26.2.17, float64 & $1.9\times10^{-7}$ & $5.5\times10^{-8}$ & 0.523 & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The adaptive variant has a maximum error of $1.6\times10^{-13}$ of the spot price, and the edge cases give $1.5\times10^{-13}$. The float64 Abramowitz and Stegun reference has $1.9\times10^{-7}$ on the same random set. The float64 Abramowitz and Stegun formula is designed for an absolute error of about $7.5\times10^{-8}$ in $\Phi$, and its error on this set is of the order that design predicts. The comparison has a caveat. The circuit is evaluated in fixed point with 60 digits of coefficient precision, while the float64 reference is evaluated in double precision, so the comparison measures the two implementations together, not the formula alone. The A\&S coefficients were taken from a quoted copy of the formula, not from the original table, which is a threat to validity (Section~\ref{sec:threats}).
+
+The LUT and logistic variants misprice the option by about 1 to 2\% of the spot. Their errors are set by the approximation itself, not by rounding. The generic range reduction costs 9\% more constraints and 15\% more gates than the adaptive variant, and it does not improve the accuracy. The overpay fraction of about one half is expected for an error that is nearly unbiased, and safe rounding was not applied to this workload. The same fix as for Balancer would apply.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{fig_bs_err}
+  \caption{Maximum error relative to the spot price, on a log scale, for the four Black--Scholes variants and the float64 Abramowitz and Stegun reference (E5). The maximum errors of the adaptive and generic range-reduction variants are $1.6\times10^{-13}$, against $1.9\times10^{-7}$ for the float64 reference.}
+  \label{fig:bs}
+\end{figure}
+
+\paragraph{Proving.} The adaptive circuit has 6289 R1CS constraints and 13143 UltraHonk gates. It proves in 0.45 s with Groth16 and in 0.15 s with UltraHonk, verifies in 0.30 to 0.37 s (snarkjs, including start-up) and in 8 to 15 ms (bb), and its proofs are 805 bytes and 14,656 bytes. Over all circuits the IR prediction underestimates the measured constraints by 1.03 to 1.91 times (median 1.20). For the Black--Scholes variants the gap is largest for the LUT $\Phi$ variant (4803 predicted, 7442 measured), so the cost model is not calibrated for these structures.
+
+\section{Cost model}\label{sec:res-cost}
+A linear model on the IR features (multiplications, range-check bits, truncations and range checks, lookup entries, hints and linear nodes) was fitted to 255 distinct circuits, using measured costs (\texttt{cost\_model\_fit.txt}). The R1CS model fits well, with $R^{2}=0.99998$ and a median relative residual of 1.1\%. The UltraHonk model fits poorly, with $R^{2}=0.82$ and a median relative residual of 19\%. The UltraHonk coefficients are also collinear: the number of hints and the number of linear nodes have negative coefficients, so they should not be interpreted individually. The uncalibrated placeholder used before the fit gives $R^{2}=-1.94$ on the same data. These results are the reason the optimizer compiles and measures candidates rather than relying on the model for UltraHonk gates.
+
+\section{Threats to validity}\label{sec:threats}
+\begin{itemize}
+  \item \textbf{Single machine and small circuits.} All runs used one Intel Core i7-1360P. Every benchmarked circuit has fewer than $2^{11}$ constraints and $2^{13}$ gates, so the timings are dominated by fixed costs. Groth16 runs through snarkjs (JavaScript) and UltraHonk through the native \texttt{bb} binary, so the timings are not comparable across backends. The constraint and gate counts are the more reliable comparison.
+  \item \textbf{Empirical error.} The errors were measured on grids and random inputs, not proven. The exceptions are the exact square-root hint and the algebraic identities of the reformulations.
+  \item \textbf{Safe rounding.} The margin $\delta$ was validated on 15126 separate trades, not proven. The validation maximum is dominated by the integer floor.
+  \item \textbf{Reference implementations.} The Balancer and Uniswap baselines are Python ports of the on-chain code, not calls to the deployed contracts. The Balancer port reproduces the reported on-chain behaviour only to the extent that the port is faithful. The Abramowitz and Stegun coefficients were taken from a quoted copy of the formula. The original table was not read.
+  \item \textbf{Trusted setup.} The Groth16 keys come from locally generated Powers-of-Tau files with a single contributor and a fixed entropy string. They are for benchmarking only and must not be used in deployment.
+  \item \textbf{Compiler limits.} Circom 2.2.3 overflows its default stack on the 4096-entry LUT. The LUT compiled only with a raised stack limit, and only for $B\le 4$. The Balancer LUT variant therefore has an accuracy measurement but no circuit cost.
+  \item \textbf{Cost model.} The UltraHonk cost model is poorly calibrated. The selection step therefore compiles candidates, and the cost model is used for the R1CS prediction only.
+  \item \textbf{Scales.} Primitives use $f=32$ only, and the workloads use $f=48$ and $f=64$. The conclusions may change at other scales.
+  \item \textbf{On-chain cost.} The study measured off-chain verification time and proof size. It did not measure on-chain verifier gas.
+  \item \textbf{Record keeping.} The experiment log in \texttt{notes/experiments.md} has entries for the runs C1, C3, C5, C6, W3, E5 and F1 to F3. The E1 to E4 runs are logged in \texttt{code/results/logs/}, and their summary is in Appendix~\ref{app:log}. The workload file \texttt{workloads\_accuracy.csv} contains some duplicated rows from repeated runs, and the report uses the first occurrence of each row, which matches the lead's findings memo.
+\end{itemize}

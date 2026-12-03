@@ -1,0 +1,79 @@
+E6 reproduction of Sridhar et al. microbenchmark setting (ours, measured). Error: err_bits = log2(max(1, max_abs*2^f)) on the Section 6 grid.
+UH = UltraHonk gates (bb gates). prove = bb prove median (B=1, and B=100 batch divided by 100 for per-call).
+
+func       f method  params                   errH   errG circom  UH(B1)  prove1 s   UH/call prove/call ms prove100 s  verify s status
+--------------------------------------------------------------------------------------------------------------------------------------
+exp_neg   16 taylor  {"n": 9}               0.0181 0.0180    210    3472    0.0758     55.26      0.889     0.0889    0.0088 ok
+exp_neg   16 pwl     {"s": 5}               5.4369 5.4368    156    3799    0.0758    114.96      1.279     0.1279    0.0087 ok
+exp_neg   16 lut     {"s": 10}              7.4456 7.4455   2097    5862     0.091   1080.04      5.966     0.5966    0.0078 ok
+exp_neg   16 lut     {"s": 12}              5.4527 5.4526   8243   15062    0.1392   4213.32     21.148     2.1148    0.0063 ok
+exp_neg   16 pade    {"m": 2}               8.0352 8.0351    311    3826     0.074     65.96      0.934     0.0934    0.0085 ok
+exp_neg   16 pade    {"m": 3}               0.7577 0.7576    347    3143    0.0736     63.59      0.942     0.0942    0.0109 ok
+exp_neg   16 pade    {"m": 4}                0.004 0.0040    383    3152     0.073     66.64      0.963     0.0963    0.0099 ok
+exp_neg   16 gl      {"n": 4}                  0.0 3.6686   1076    5538    0.1088    116.51      1.303     0.1303    0.0097 ok
+exp_neg   16 gl      {"n": 6}                  0.0  1.462   1509    5561    0.0816    138.01      1.413     0.1413    0.0077 ok
+exp_neg   16 gl      {"n": 8}                  0.0 1.4428   1945    5581    0.0862    158.51      1.441     0.1441    0.0082 ok
+exp_neg   32 taylor  {"n": 13}              0.0582 0.0582   1984    4882     0.078    148.04      1.465     0.1465    0.0106 ok
+exp_neg   32 pwl     {"s": 13}              5.4733 5.4733  16548   44438    0.3091  16679.13    101.039    10.1039    0.0077 ok
+exp_neg   32 pade    {"m": 2}               24.0328 24.032    519    4186     0.095     75.25      1.162     0.1162    0.0078 ok
+exp_neg   32 pade    {"m": 3}               16.8774 16.877    587    4185    0.0888      80.2      1.162     0.1162    0.0073 ok
+exp_neg   32 pade    {"m": 4}               8.8874 8.8873    655    4366    0.0899     86.95      1.258     0.1258    0.0083 ok
+exp_neg   32 gl      {"n": 4}                  0.0 19.321   1300    5290    0.0985    117.49      1.422     0.1422    0.0071 ok
+exp_neg   32 gl      {"n": 6}                  0.0 11.232   1790    5488    0.0904    141.74      1.586     0.1586    0.0094 ok
+exp_neg   32 gl      {"n": 8}                  0.0 3.5183   2282    5424     0.103    162.13      1.823     0.1823    0.0098 ok
+sigmoid   16 taylor  {"n": 11}              0.0058 0.0058    238    2788    0.0839     52.12      1.012     0.1012    0.0089 ok
+sigmoid   16 pwl     {"s": 3}                4.545 4.5450    104    2987    0.0883     59.31      1.086     0.1086      0.01 ok
+sigmoid   16 lut     {"s": 10}              4.0422 4.0421   2097    5862    0.1105   1080.04      6.819     0.6819    0.0091 ok
+sigmoid   16 lut     {"s": 12}              2.1681 2.1681   8243   15062     0.154   4213.32     24.215     2.4215    0.0094 ok
+sigmoid   16 pade    {"m": 2}               4.2983 4.2983    300    4025    0.0906     67.94      1.047     0.1047    0.0087 ok
+sigmoid   16 pade    {"m": 3}               0.1635 0.1635    335    3341    0.0825     64.57      1.116     0.1116    0.0079 ok
+sigmoid   16 pade    {"m": 4}               0.0042 0.0042    372    3366    0.0879     68.79      1.122     0.1122    0.0088 ok
+sigmoid   16 gl      {"n": 4}                  0.0    0.0   1956    4127    0.0993    148.91      1.625     0.1625    0.0093 ok
+sigmoid   16 gl      {"n": 6}                  0.0    0.0   2800    4259    0.0892     192.8      2.021     0.2021     0.007 ok
+sigmoid   16 gl      {"n": 8}                  0.0    0.0   3640    4302    0.0886     234.8      2.174     0.2174    0.0106 ok
+sigmoid   32 taylor  {"n": 19}              0.1105 0.1104   3440    4132     0.089    208.86      1.998     0.1998    0.0101 ok
+sigmoid   32 pwl     {"s": 11}              4.5989 4.5988   4256   12732    0.1498   4196.96     23.385     2.3385    0.0073 ok
+sigmoid   32 pade    {"m": 2}               20.2451 20.245    508    4955    0.0919     82.93      1.179     0.1179    0.0071 ok
+sigmoid   32 pade    {"m": 3}               13.0882 13.088    575    4969    0.0926     87.03      1.199     0.1199    0.0089 ok
+sigmoid   32 pade    {"m": 4}                5.128 5.1280    644    5045    0.0915     93.74      1.295     0.1295    0.0088 ok
+sigmoid   32 gl      {"n": 4}                  0.0 10.499   2335    5533    0.0975    168.91       1.81      0.181    0.0084 ok
+sigmoid   32 gl      {"n": 6}                  0.0 0.4044   3297    5641    0.1085     214.3       2.09      0.209    0.0121 ok
+sigmoid   32 gl      {"n": 8}                  0.0    0.0   4264    5685    0.0971     258.3      2.268     0.2268     0.011 ok
+exp_neg   16 pwp     {"d": 6, "s": 0}       0.2915 0.2914    156    2795    0.0881     43.79      0.943     0.0943    0.0105 ok
+exp_neg   32 pwp     {"d": 6, "s": 2}       1.4381 1.4381    337    2881     0.079     89.19       1.32      0.132    0.0085 ok
+sigmoid   16 sym+pwp {"d": 4, "s": 0}       0.4957 0.4956    165    2782    0.0853     47.12      0.969     0.0969    0.0091 ok
+sigmoid   32 sym+pwp {"d": 6, "s": 1}       0.9544 0.9544    404    2843    0.0813     81.38      1.264     0.1264    0.0085 ok
+
+Sweeps (interpreter, err_bits per parameter):
+taylor|exp_neg|16: n=1 err=15.52; n=2 err=13.80; n=3 err=11.72; n=4 err=9.35; n=5 err=6.73; n=6 err=3.96; n=7 err=1.46; n=8 err=0.23; n=9 err=0.02; n=10 err=0.00; n=11 err=0.00; n=12 err=0.00; n=13 err=0.00; n=14 err=0.00; n=15 err=0.00; n=16 err=0.00; n=17 err=0.00; n=18 err=0.00; n=19 err=0.00; n=20 err=0.00
+pwl|exp_neg|16: s=1 err=12.99; s=2 err=11.21; s=3 err=9.32; s=4 err=7.39; s=5 err=5.44; s=6 err=3.51; s=7 err=1.82; s=8 err=0.68; s=9 err=0.20; s=10 err=0.05; s=11 err=0.01; s=12 err=0.00; s=13 err=0.00
+taylor|exp_neg|32: n=1 err=31.52; n=2 err=29.80; n=3 err=27.72; n=4 err=25.35; n=5 err=22.73; n=6 err=19.89; n=7 err=16.87; n=8 err=13.68; n=9 err=10.35; n=10 err=6.88; n=11 err=3.40; n=12 err=0.73; n=13 err=0.06; n=14 err=0.00; n=15 err=0.00; n=16 err=0.00; n=17 err=0.00; n=18 err=0.00; n=19 err=0.00; n=20 err=0.00
+pwl|exp_neg|32: s=1 err=28.99; s=2 err=27.21; s=3 err=25.32; s=4 err=23.38; s=5 err=21.41; s=6 err=19.43; s=7 err=17.44; s=8 err=15.44; s=9 err=13.44; s=10 err=11.44; s=11 err=9.44; s=12 err=7.45; s=13 err=5.47
+taylor|sigmoid|16: n=1 err=10.28; n=2 err=10.28; n=3 err=6.96; n=4 err=6.96; n=5 err=3.74; n=6 err=3.74; n=7 err=1.17; n=8 err=1.17; n=9 err=0.16; n=10 err=0.16; n=11 err=0.01; n=12 err=0.01; n=13 err=0.00; n=14 err=0.00; n=15 err=0.00; n=16 err=0.00; n=17 err=0.00; n=18 err=0.00; n=19 err=0.00; n=20 err=0.00
+pwl|sigmoid|16: s=1 err=8.17; s=2 err=6.42; s=3 err=4.55; s=4 err=2.72; s=5 err=1.25; s=6 err=0.44; s=7 err=0.10; s=8 err=0.02; s=9 err=0.01; s=10 err=0.00; s=11 err=0.00; s=12 err=0.00; s=13 err=0.00
+taylor|sigmoid|32: n=1 err=26.28; n=2 err=26.28; n=3 err=22.95; n=4 err=22.95; n=5 err=19.65; n=6 err=19.65; n=7 err=16.35; n=8 err=16.35; n=9 err=13.04; n=10 err=13.04; n=11 err=9.74; n=12 err=9.74; n=13 err=6.45; n=14 err=6.45; n=15 err=3.26; n=16 err=3.26; n=17 err=0.88; n=18 err=0.88; n=19 err=0.11; n=20 err=0.11
+pwl|sigmoid|32: s=1 err=24.16; s=2 err=22.40; s=3 err=20.48; s=4 err=18.51; s=5 err=16.53; s=6 err=14.53; s=7 err=12.54; s=8 err=10.54; s=9 err=8.54; s=10 err=6.55; s=11 err=4.60; s=12 err=2.76; s=13 err=1.29
+selected: {"taylor|exp_neg|16": 9, "pwl|exp_neg|16": 5, "taylor|exp_neg|32": 13, "pwl|exp_neg|32": 13, "taylor|sigmoid|16": 11, "pwl|sigmoid|16": 3, "taylor|sigmoid|32": 19, "pwl|sigmoid|32": 11, "ours|exp_neg|16": ["pwp", {"s": 0, "d": 6}, 3.0517578125e-05], "ours|exp_neg|32": ["pwp", {"s": 2, "d": 6}, 2.667800328210966e-09], "ours|sigmoid|16": ["sym+pwp", {"s": 0, "d": 4}, 3.0517578125e-05], "ours|sigmoid|32": ["sym+pwp", {"s": 1, "d": 6}, 4.656612873077393e-10]}
+
+GL inverse-check bounds (f, n): tau = 2 E_n + 2^-f; honest residual E_n; quadrature sup E_sup; guaranteed abs bound G_abs; bits.
+func      f  n   tau          quad_err_bits  guaranteed_err_bits  G_abs
+exp_neg    16  4 5.267e-05       0.294         3.6686           1.940e-04
+exp_neg    16  6 1.540e-05         0.0          1.462           4.204e-05
+exp_neg    16  8 1.526e-05         0.0         1.4428           4.148e-05
+exp_neg    32  4 3.741e-05      16.294        19.3217           1.526e-04
+exp_neg    32  6 1.375e-07      8.2036        11.2329           5.604e-07
+exp_neg    32  8 7.319e-10      0.0999         3.5183           2.668e-09
+sigmoid    16  4 1.584e-05         0.0            0.0           4.152e-06
+sigmoid    16  6 1.526e-05         0.0            0.0           3.815e-06
+sigmoid    16  8 1.526e-05         0.0            0.0           3.815e-06
+sigmoid    32  4 5.783e-07     11.6906        10.4991           3.370e-07
+sigmoid    32  6 5.586e-10      1.5337         0.4044           3.082e-10
+sigmoid    32  8 2.330e-10         0.0            0.0           5.840e-11
+
+Notes
+- Honest err_bits for GL is 0 (the prover supplies the correctly rounded exp/sigmoid through the hint, so the output is exact to 1 ulp). The quadrature error enters only through the guaranteed bound (tau + E_sup).
+- Matched-accuracy target for ours: eps = max(min(best Pade honest max_abs, best GL guaranteed max_abs), 2^(1-f)). The 2-ulp floor was needed: a floor-rounded PWP output cannot certify <= 1 ulp (first run found no candidate at 2^-16).
+- ours: all (s,d) in s=0..10, d=1..6 (family pwp; plus sym+pwp for sigmoid) measured exactly on the grid; those with max_abs <= eps were compiled and the one with the fewest UltraHonk gates (bb gates) was taken. Candidate list: code/results/e6_ours_candidates.csv.
+- Lookup s=12 at f=16 compiled with ulimit -s unlimited (Circom stack). A full 2^16-entry table was not built (too large for both Circom and Noir).
+- Per-call prove = batch (B=100) bb prove median / 100. Single-call (B=1) prove medians are in the prove1 column. Circom constraints are for B=1 only.
+- Hardware/bb version are those of this machine (code/results/bench_env.txt); absolute times are not comparable to the paper's M3 Pro numbers, only ratios within this table are meaningful.

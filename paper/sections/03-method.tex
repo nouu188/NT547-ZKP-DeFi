@@ -1,0 +1,49 @@
+\section{Proposed Method}\label{sec:method}
+
+\subsection{Fixed-point model and threat model}
+A real $x$ is stored at scale $f$ as $X=\mathrm{round}(x\,2^{f})$, with $f=32$ unless stated, in the BN254 scalar field $\mathbb{F}_p$, $p\approx 2^{254}$. The IR checks by interval arithmetic that every intermediate satisfies $|v|<2^{250}$. The prover chooses every witness value, including the hints for quotients, roots and logarithms. A method is accepted only if each hint is pinned by range checks or identities, so that a tampered hint is rejected, and only if its error over the domain is within the target.
+
+A circuit is a list of integer-interval nodes produced by one IR builder. The same list drives a bit-exact interpreter (reference values and error), a Circom emitter for Groth16 and a Noir emitter for UltraHonk, and each emitted circuit is checked against the interpreter. Multiplications cost one R1CS constraint and one UltraHonk gate, range checks cost one constraint per bit in R1CS but a lookup in UltraHonk, and a constant table of $2^{s}$ entries costs $2^{s}-2+s$ constraints in R1CS. The full operation table is in the companion report.
+
+\subsection{Method families}
+\textbf{LUT and PWP.} A LUT selects one of $2^{s}$ segments by the top $s$ bits of the reduced input and stores the value at the segment midpoint. A piecewise polynomial (PWP) selects a segment and evaluates a degree-$d$ polynomial whose coefficients interpolate $f$ at the Chebyshev nodes of that segment, by Horner's rule in fixed point. Lazy rescaling defers truncation until a 240-bit budget would be exceeded, and naive rescaling truncates after every product. With $s=0$ the PWP is a global polynomial (GPOLY).
+
+\textbf{Range reduction for exp.} Any $x=k\ln 2+r$ with $r\in[-\tfrac12,\tfrac12)$ gives
+\begin{equation}\label{eq:exprr}
+  e^{x}=2^{k}\,e^{r}.
+\end{equation}
+The prover supplies $k$ as a hint. The circuit forms $R=2^{g}X-kL_g$ with $L_g=\mathrm{round}(\ln 2\cdot 2^{f+g})$ and checks that $R\in[-2^{f+g-1},2^{f+g-1})$. Any $k$ that passes this check gives a valid identity, so the hint affects accuracy but not soundness. The inner approximant for $e^{r}$ is a PWP, a Pad\'{e} approximant or the GL check.
+
+\textbf{Range reduction for ln.} For $x=2^{h-f}m$ with $m\in[1,2)$,
+\begin{equation}\label{eq:lnrr}
+  \ln x=\ln m+(h-f)\ln 2.
+\end{equation}
+The hint $h=\lfloor\log_2 X\rfloor$ gives the exponent. The circuit range checks the rescaled mantissa and evaluates $\ln m$ by the inner method.
+
+\textbf{Pad\'{e} and GL.} For $|r|\le\tfrac12$, $e^{r}\approx P_m(r)/Q_m(r)$ with the $(m,m)$ Pad\'{e} approximant of the Taylor series, and the quotient is supplied by hint and checked with a remainder. For $y>0$, an $n$-point Gauss--Legendre rule on $\int_1^{y}dt/t$ gives
+\begin{equation}\label{eq:gl}
+  \ln y\approx\sum_{i=1}^{n} w_i\,\frac{y-1}{2+(y-1)(1+\xi_i)},
+\end{equation}
+with nodes $\xi_i$ and weights $w_i$ on $[-1,1]$, and each term is a division with a remainder check. For exp, the prover supplies $\hat y\approx e^{r}$ by hint and the circuit checks $|L_{\mathrm{GL}}(\hat y)-r|\le\tau$, with $\tau=2^{-(f-4)}$ and $L_{\mathrm{GL}}$ the four-point quadrature of \cref{eq:gl}. The guaranteed error is discussed in \cref{sec:discussion}.
+
+\textbf{Sigmoid and square root.} For $\sigma(x)$, the symmetry $\sigma(x)=p(a)$ for $x\ge0$ and $1-p(a)$ for $x<0$ holds with $a=|x|-2^{-f}$ for $x<0$, which keeps $a$ inside the table domain. The variant exp+div instead computes $p(a)=2^{2f}/(2^{f}+E)$ with $E\approx e^{-a}$. For $\sqrt{x}$, the prover supplies $Y=\lfloor\sqrt{N}\rfloor$ with $N=X\,2^{f}$, and the circuit checks $0\le N-Y^{2}$ and $0\le Y^{2}+2Y-N$, which force $Y=\lfloor\sqrt N\rfloor$.
+
+\subsection{Backend-aware selection}
+For a function, domain and target $\varepsilon$, the optimizer searches the families over $s\in\{0,\dots,8\}$, $d\in\{1,\dots,10\}$ and both rescaling modes. It returns the configuration of least cost $C_b$ on backend $b$ whose mixed error $e_{\mathrm{mix}}$ (defined in \cref{sec:experiments}) is at most $\varepsilon$. The E1 sweep ranks candidates by the R1CS cost predicted from the IR, which underestimates measured constraints by a factor of 1.03--1.91 (median 1.20). The backend comparison (E2) therefore compiles every candidate on both backends and uses measured counts. A linear model on IR features fits R1CS constraints well but UltraHonk gates poorly, so we do not use it for gates.
+
+\subsection{DeFi workloads}
+\textbf{Balancer out-given-in (W1).} With balances $B_i,B_o$, weight ratio $w=w_i/w_o$ and input $A_i\le 0.3\,B_i$, the output is $A_o=B_o\big(1-(B_i/(B_i+A_i))^{w}\big)$. Evaluated directly, this subtracts nearly equal numbers when $A_i\ll B_i$. Let $u=A_i/(B_i+A_i)$, $v=w\,u\,L(u)$ and $L(u)=-\ln(1-u)/u$. Then $1-b^{w}=v\,H(v)$ with $H(v)=(1-e^{-v})/v$, so
+\begin{equation}\label{eq:cancelfree}
+  A_o=\lfloor B_o\,v\,H(v)\rfloor.
+\end{equation}
+$L$ and $H$ are PWPs at scale 64. The safe variant returns
+\begin{equation}\label{eq:safe}
+  A_o'=A_o-\lceil\delta A_o\rceil,\qquad \delta=18447/2^{64}\approx 1.0\times 10^{-15},
+\end{equation}
+which underpays by at most about $\delta$ relative to the exact value.
+
+\textbf{Uniswap v3 tick pricing (W2).} The square-root price is
+\begin{equation}\label{eq:tick}
+  \sqrt{1.0001^{t}}\cdot 2^{96}=e^{x}\,2^{96},\qquad x=t\,\tfrac{\ln 1.0001}{2}.
+\end{equation}
+The \emph{port} follows TickMath's bit-product algorithm at Q96. TickMath multiplies Q128 values, whose products can reach $2^{256}$, which exceeds the field, so the port uses Q96 constants and truncates after each of the 20 bit steps. The \emph{ours} circuit computes $x$ at scale 110 and applies RR with a PWP inner approximant and output at scale 96, rounding up as TickMath does.

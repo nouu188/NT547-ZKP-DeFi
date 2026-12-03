@@ -1,0 +1,28 @@
+Cost-model fit on measured costs; n = 255 distinct circuits (E1: 18, E2: 210, E3: 14, E4: 9, E5: 4)
+Features: n_mul, range_check_bits, rc_trunc, lut_entries, n_hints, n_lin
+feature matrix condition number: 3.338e+03
+
+== target: UltraHonk gates (bb gates circuit_size)
+   intercept = 4014.1
+   n_mul              = 288.285
+   range_check_bits   = -1.22569
+   rc_trunc           = 351.032
+   lut_entries        = 1.72945
+   n_hints            = -240.421
+   n_lin              = -120.133
+   R^2 = 0.820740   max relative residual = 0.6768   median relative residual = 0.1891
+
+== target: Circom R1CS constraints (snarkjs r1cs info)
+   intercept = 3.69887
+   n_mul              = -11.5251
+   range_check_bits   = 1.07561
+   rc_trunc           = -0.583292
+   lut_entries        = 2.00492
+   n_hints            = 6.21954
+   n_lin              = 5.26518
+   R^2 = 0.999979   max relative residual = 0.1218   median relative residual = 0.0110
+
+== reference: uncalibrated ULTRAHONK_PLACEHOLDER (optimize.py), UH gates
+   R^2 of placeholder predictions = -1.935733 (the optimizer should use the fitted coefficients above)
+
+Relative residuals are |pred - y| / max(y, 1) over the circuits used in the fit (in-sample).

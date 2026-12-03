@@ -1,0 +1,13 @@
+\section{Introduction}\label{sec:intro}
+
+Decentralized finance (DeFi) protocols compute functions that are not polynomials. A Uniswap v3 pool maps a tick $t$ to the square-root price $\sqrt{1.0001^{t}}$~\cite{adams2021uniswap,uniswap2022tickmath}, and a Balancer pool evaluates $x^{w}=\exp(w\ln x)$ on every swap~\cite{martinelli2019balancer,balancer2025logexpmath}. Option payoffs add logarithms, square roots and the normal distribution~\cite{sterrett2022replicating}.
+
+Zero-knowledge succinct arguments~\cite{groth2016size,gabizon2019plonk} let a prover show that such a computation was correct without revealing its inputs, but a circuit adds and multiplies field elements only. Non-polynomial functions must therefore be approximated in fixed point, with lookup tables (LUTs)~\cite{gabizon2020plookup}, polynomials, range reduction (RR), or prover-supplied hints that the circuit verifies. Each choice trades error against constraints and proving time, and the trade-off depends on the arithmetization. Groth16 over R1CS charges one constraint per multiplication, whereas UltraHonk, the proof system of Barretenberg, charges gates and lookups differently~\cite{bellesmunoz2023circom,noirlang2026docs,aztec2026barretenberg}.
+
+This work asks: for fixed-point non-polynomial functions used in DeFi, how do LUTs, piecewise and global polynomials, range reduction, and the Pad\'{e} and GL methods trade error against constraints, multiplicative depth and proving time on R1CS/Groth16 and UltraHonk, and does the best choice depend on the backend? We write each method once in an integer IR, check every emitted circuit against the interpreter, and apply the framework to Balancer, Uniswap v3 and Black--Scholes. The main contributions are:
+\begin{itemize}
+  \item \textbf{Cross-checked toolchain.} An IR with Circom and Noir back ends. All 34 test circuits give identical outputs in the interpreter, the Circom witness and the Noir execution.
+  \item \textbf{Measurement study.} At $\varepsilon=2^{-20}$, Pad\'{e} and GL need 1.8--2.9 times the R1CS constraints of hybrid RR circuits, but lie within 5\% of them in UltraHonk gates.
+  \item \textbf{Backend-aware selection.} The cheapest $(s,d)$ differs between backends in 10 of 12 family--target cases, and the other backend's optimum costs up to 101\% more.
+  \item \textbf{DeFi workloads.} A cancellation-free Balancer formula with safe rounding, a Uniswap circuit with 41\% fewer R1CS constraints than a Q96 TickMath port, and a Black--Scholes call with error $1.6\times10^{-13}$ of spot.
+\end{itemize}

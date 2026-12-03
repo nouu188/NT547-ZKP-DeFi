@@ -1,0 +1,101 @@
+\chapter{Background and Related Work}\label{ch:background}
+
+This chapter is written for a reader who has not worked with blockchains or zero-knowledge proofs. Section~\ref{sec:primer} explains the terms, the circuit model and the fixed-point arithmetic that the rest of the report uses, and it works one small example by hand. Section~\ref{sec:tech} gives the technical background that the design and evaluation depend on, and Section~\ref{sec:related} reviews the related work.
+
+\section{A primer for newcomers}\label{sec:primer}
+
+\subsection{Blockchains, tokens and smart contracts}
+A blockchain is a shared ledger that many computers maintain together. Each participant holds a copy, and a set of rules decides which new entries are accepted. A \emph{token} is an entry in that ledger that records who owns how many units of something. A \emph{smart contract} is a program stored on the chain. Anyone can call it, and every node runs the same code and reaches the same result. Because every node must run the code, smart-contract programmers keep the arithmetic simple and deterministic. Most chains use integers, not decimal numbers, because two computers must always get the same bits.
+
+\subsection{DeFi and automated market makers}
+Decentralized finance (DeFi) is the set of financial services, such as exchanges, lending and derivatives, that run as smart contracts without a central operator. The most common exchange design is the \emph{automated market maker} (AMM). A pool holds reserves of two tokens, and a formula sets the price of a trade from the reserves. The simplest formula, the constant-product rule, keeps the product of the two reserves constant~\cite{angeris2020uniswap}.
+
+Consider a pool with 1000 units of token X and 1000 units of token Y, so the constant is $k=1000\times 1000=10^{6}$. A trader sends 100 units of X. The new X reserve is $1100$, so the Y reserve must become $10^{6}/1100\approx 909.09$. The trader receives $1000-909.09=90.91$ units of Y. The marginal price has moved from $1.00$ to about $0.83$ Y per X, which is the price impact of the trade.
+
+Balancer generalises this rule to weighted pools with a power law~\cite{martinelli2019balancer}. For a pool with balances $B_i$ and $B_o$ of the input and output tokens, weights $w_i$ and $w_o$, and an input $A_i$, the output is $A_o=B_o\bigl(1-(B_i/(B_i+A_i))^{w_i/w_o}\bigr)$. When both weights are equal, the exponent is one and the formula reduces to the constant-product rule. With $B_i=B_o=1000$ and $A_i=100$, it gives $1000\,(1-1000/1100)=90.91$, as before. A protocol that computes this formula must compute a power, and that is where non-polynomial functions enter DeFi.
+
+\subsection{Zero-knowledge proofs}
+A \emph{zero-knowledge proof} lets a \emph{prover} convince a \emph{verifier} that a statement is true without revealing why. A \emph{succinct} proof is short and quick to check, even when the computation behind it is large. The standard analogy is a Sudoku. The prover knows a solution and wants to show that the puzzle is solved, without showing the solution. The prover commits to a filled grid, and the verifier opens a random subset of rows, columns and boxes to check that each is consistent. A cheat is caught with some probability per check, and the verifier learns nothing about the cells that were not opened. Modern succinct proofs compress the whole grid check into a single short object~\cite{groth2016size,gabizon2019plonk}.
+
+In a DeFi setting, the statement might be ``the output amount of this swap was computed correctly from the private reserves of the pool.'' The prover proves the statement, and the chain verifies the short proof without seeing the reserves~\cite{engelmann2022zswap}.
+
+\subsection{Circuits, constraints and the field}
+A zero-knowledge proof system does not run a general program. It proves statements about an \emph{arithmetic circuit}, which is a list of equations over a finite field. Each equation is a \emph{constraint}. In the systems used here, the only primitive operations are addition and multiplication of field elements. A constant may be multiplied by a value for free, but multiplying two variables costs a constraint, because it is a new equation that the prover must satisfy.
+
+The field is a set of integers modulo a large prime $p$. The circuits in this report use the BN254 scalar field, where
+\[p=21888242871839275222246405745257275088548364400416034343698204186575808495617,\]
+a number with 254 bits. Arithmetic wraps around. If $b>a$, then $a-b$ is the field element $p-(b-a)$, which looks like a huge positive number. This wrap-around is the reason every intermediate value must stay well below $p$. The report uses a bound of $|v|<2^{250}$ on all true integer intermediates, and the interval analysis in the IR enforces it (Section~\ref{sec:fixedpoint}).
+
+Two other facts matter for the rest of the report. First, division is not an operation of the circuit. To divide $N$ by $D$, the prover supplies the quotient $Q$ and the remainder $R$ as \emph{hints}, and the circuit checks $N=QD+R$ with $0\le R<D$. Second, a \emph{range check} proves that a value lies in $[0,2^{n})$. In Circom it is a decomposition into $n$ bits, with one constraint per bit. In UltraHonk it is a lookup. The cost of the range check therefore depends on the backend, and Chapters~\ref{ch:design} and~\ref{ch:evaluation} return to this point.
+
+\subsection{Fixed-point numbers}
+A circuit cannot store $0.3$. Instead, it stores an integer. A real number $x$ is represented at \emph{scale} $f$ by the integer $X=\mathrm{round}(x\,2^{f})$. The scale $f$ fixes the resolution, which is $2^{-f}$, one \emph{unit in the last place} (ulp). Multiplying two numbers at scale $f$ gives a result at scale $2f$, so the product must be shifted back by $f$ bits. That shift is a division by a power of two, and in a circuit it is a \emph{truncation}: a quotient $\lfloor a/2^{s}\rfloor$ proved with a hint and a range check. Every truncation drops fractional bits, and the rounding errors accumulate along a chain of products.
+
+\subsection{A worked example: \texorpdfstring{$e^{0.3}$}{e\textasciicircum{}0.3} in a circuit}
+The following example computes $e^{0.3}$ with a degree-3 polynomial, the Taylor series $1+x+x^{2}/2+x^{3}/6$, at scale $f=8$. At this scale one ulp is $2^{-8}=0.00390625$. The example is small enough to check by hand, and it shows every integer operation a circuit performs.
+
+\paragraph{Step 1: encode the input and the coefficients.} The input $x=0.3$ becomes $T=\mathrm{round}(0.3\times 256)=\mathrm{round}(76.8)=77$, which means $77/256=0.30078$. The coefficients $1$, $1$, $1/2$ and $1/6$ are stored at scale 8 as $256$, $256$, $128$ and $\mathrm{round}(42.67)=43$.
+
+\paragraph{Step 2: Horner's rule with truncation.} Horner's rule evaluates $((c_3 x + c_2)x + c_1)x + c_0$ from the inside out. Each step multiplies the running value by $T$, shifts the product back to scale 8 by dividing by 256 with floor, and adds the next coefficient. The integer steps are as follows.
+\begin{center}
+\begin{tabular}{lrrrrr}
+  \toprule
+  Step & Running value & Product & $\lfloor \text{product}/256\rfloor$ & Remainder & Plus coefficient \\
+  \midrule
+  start & $43$ & & & & \\
+  $k=2$ & $43\cdot 77$ & $3311$ & $12$ & $239$ & $+128 \Rightarrow 140$ \\
+  $k=1$ & $140\cdot 77$ & $10780$ & $42$ & $28$ & $+256 \Rightarrow 298$ \\
+  $k=0$ & $298\cdot 77$ & $22946$ & $89$ & $162$ & $+256 \Rightarrow 345$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Step 3: read the result.} The output integer is $y=345$, which represents $345/256=1.34765625$. The true value is $e^{0.3}=1.34985881$. The error is $-0.00220$, which is $-0.56$ ulp. Each step of Horner's rule drops a remainder (239, 28 and 162 out of 256), and those dropped fractions add up to about $-0.0029$.
+
+\paragraph{Where the error comes from.} The total error of $-0.00220$ splits into three parts.
+\begin{itemize}
+  \item The Taylor truncation of the polynomial itself gives $1+0.3+0.045+0.0045=1.3495$, which is $-0.00036$ below $e^{0.3}$.
+  \item Quantising the input changes the argument from $0.3$ to $0.30078$. The polynomial rises by $+0.00105$ at the new argument.
+  \item Horner's rounding and truncation together give $-0.00290$. This includes the coefficient rounding of $1/6$ to $43/256$, which contributes only $+0.00004$.
+\end{itemize}
+The three parts sum to the total error. The example also shows why circuits differ in cost. The degree-3 polynomial uses three multiplications, and each multiplication is followed by a truncation. A more accurate result needs a higher degree or a finer scale, which means more constraints. The report measures exactly this trade-off in Chapter~\ref{ch:evaluation}.
+
+\section{Technical background}\label{sec:tech}
+
+\subsection{R1CS and Groth16}
+A rank-1 constraint system (R1CS) is a list of constraints of the form $\langle a_i,z\rangle\cdot\langle b_i,z\rangle=\langle c_i,z\rangle$, where $z$ is the vector of wire values and $a_i$, $b_i$, $c_i$ select linear combinations of them~\cite{groth2016size}. Linear operations cost nothing, and each multiplication of two non-constant wires costs one constraint. Groth16 is a succinct proof system for R1CS with a constant-size proof and a fast verifier, but its keys depend on the circuit and require a trusted setup. The Circom language compiles circuits into R1CS~\cite{bellesmunoz2023circom}, and snarkjs produces the Groth16 keys and proofs~\cite{iden32026snarkjs}. In the cost model of this report, the Groth16 cost is the number of R1CS constraints.
+
+\subsection{PLONKish arithmetisation and UltraHonk}
+PLONK introduced a different arithmetisation, in which each row of a table carries a few wires and a gate selector, and copy constraints tie wires together~\cite{gabizon2019plonk}. Such tables allow \emph{custom gates} and \emph{lookups}. A lookup argument proves that every value in one column appears in a fixed table~\cite{gabizon2020plookup}. Several lookup arguments have been proposed with different commitment and table-size costs, including Caulk~\cite{zapico2022caulk}, cq~\cite{eagen2022cq}, logUp~\cite{habock2022multivariate} and Lasso~\cite{setty2024unlocking}. Jolt applies the lookup approach to a RISC-V instruction set~\cite{arun2024jolt}. HyperPlonk is a PLONK variant with a linear-time prover and high-degree custom gates~\cite{chen2023hyperplonk}.
+
+Noir is a language that compiles to ACIR, an intermediate representation of circuit opcodes~\cite{noirlang2026docs}. Barretenberg (\texttt{bb}) proves ACIR circuits with the UltraHonk scheme~\cite{aztec2026barretenberg}. In this report, the UltraHonk cost is the number of gates that \texttt{bb gates} reports. A multiplication is one gate, and a range check or a table read is cheap because it uses lookups. Constant arrays read by index are not cheap. Because the two backends charge for different things, the same method can rank differently on each.
+
+\subsection{Approximation theory}
+Polynomial approximation on an interval is classical. The best uniform approximation of a given degree is the minimax polynomial, and Chebyshev interpolation at Chebyshev nodes gives a near-minimax approximation that is easy to compute~\cite{trefethen2019approximation}. Sollya computes and certifies such approximations~\cite{chevillard2010sollya}. Floating-point libraries reduce the argument of an elementary function to a small interval and combine table lookups with a short polynomial~\cite{tang1989exp,muller1997elementary}. CORDIC computes elementary functions with shifts and additions, which suits hardware more than arithmetic circuits~\cite{volder1959cordic}.
+
+Two approximation methods from numerical analysis are used in this report. A Pad\'{e} approximant $P_m/Q_m$ of the Taylor series of $e^{r}$ matches the series to order $2m$ with rational functions, so $Q_m$ requires a division. Gauss--Legendre quadrature approximates a definite integral by a weighted sum at $n$ nodes. For $\ln y=\int_1^y dt/t$, the substitution in Equation~\eqref{eq:gl} gives a sum of rational terms, each of which needs a division~\cite{sridhar2026efficiently}.
+
+\subsection{DeFi formulas}
+Angeris et al.\ describe constant-function market makers, including the constant-product rule, and derive their pricing properties~\cite{angeris2020improved,angeris2020uniswap}. Uniswap v3 places liquidity in price ranges and indexes them by ticks. A tick $t$ corresponds to the price $1.0001^{t}$, and the protocol stores the square root of this price as a Q64.96 fixed-point number~\cite{adams2021uniswap,uniswap2022tickmath}. The TickMath library computes the square root by multiplying the result of 20 precomputed constants, one per bit of the tick, with 128-bit precision in the Q128 format. Balancer computes powers and logarithms in 18-decimal fixed point, with the formulas in its LogExpMath and WeightedMath libraries~\cite{balancer2025logexpmath,balancer2022weightedmath}.
+
+The Black--Scholes model prices a European call option on a stock with spot $S$, strike $K$, volatility $\sigma$, time to expiry $T$ and rate $r$ as
+\begin{equation}\label{eq:bs}
+  C=S\,\Phi(d_1)-K e^{-rT}\,\Phi(d_2),\qquad d_{1,2}=\frac{\ln(S/K)+(r\pm\sigma^{2}/2)T}{\sigma\sqrt{T}},
+\end{equation}
+where $\Phi$ is the standard normal distribution function. The Abramowitz and Stegun formula 26.2.17 approximates $\Phi$ with a polynomial in $1/(1+px)$ and an exponential factor. This report uses it as a float64 reference for $\Phi$ (Chapter~\ref{ch:evaluation} describes the source of its coefficients). Replicating market makers construct automated market makers with a desired payoff, including options and swaps~\cite{angeris2021replicating,angeris2023replicating}. RMM-01 applies this construction to a Black--Scholes covered call~\cite{sterrett2022replicating}. Other exchange designs, such as the StableSwap invariant~\cite{egorov2019stableswap} and the privacy-preserving P2DEX~\cite{baum2021p2dex}, lie outside the scope of this report.
+
+\section{Related work}\label{sec:related}
+
+\subsection{Non-polynomial functions in zero-knowledge proofs}
+Verifiable machine learning needs non-polynomial activations. zkCNN uses sumcheck protocols for convolutional networks~\cite{liu2021zkcnn}. Kang et al.\ verify ImageNet-scale inference with a SNARK~\cite{kang2022scaling}. ZKML compiles models into halo2 gadgets~\cite{chen2024zkml}, zkLLM uses the tlookup argument for large language models~\cite{sun2024zkllm}, and Mystique converts between arithmetic, Boolean and fixed- or floating-point values~\cite{weng2021mystique}. Garg et al.\ give a succinct proof of floating-point computation under a relative-error model~\cite{garg2022succinct}. These systems target neural networks, not the DeFi functions studied here.
+
+The closest work is Sridhar et al.~\cite{sridhar2026efficiently}, which approximates non-polynomial functions with GL quadrature and Pad\'{e} approximants and reports errors in bits. Chapter~\ref{ch:paper} summarises that paper. This report adopts its error-in-bits convention and extends the study to $\sqrt{x}$ and $\ln x$, to two backends, to a Black--Scholes call, and to the on-chain arithmetic of two DeFi protocols.
+
+\subsection{Lookups, secure computation and polynomial shortcuts}
+The lookup arguments listed in Section~\ref{sec:tech} are the main alternative to polynomials in proof systems. Secure two-party protocols also take two routes to non-linear functions. SiRnn uses lookup tables~\cite{rathee2021sirnn}, while CrypTFlow2 uses comparison and division protocols~\cite{rathee2020cryptflow2}. SecureML approximates the sigmoid with a polynomial~\cite{mohassel2017secureml}. The cheapest choice under one cost model need not be cheapest under another, so this report expresses tables, polynomials and range reduction in one IR and costs them on each backend.
+
+\subsection{Proof backends, tooling and circuit correctness}
+Groth16 over R1CS~\cite{groth2016size} is used with Circom~\cite{bellesmunoz2023circom} and snarkjs~\cite{iden32026snarkjs}. PLONK~\cite{gabizon2019plonk} introduced the Plonkish arithmetisation that Noir~\cite{noirlang2026docs} and the Barretenberg UltraHonk prover~\cite{aztec2026barretenberg} build on. Tool and hardware choices change timings by up to 40 to 50\%~\cite{ernstberger2024zkbench}, so this report gives constraint and gate counts next to times. A taxonomy of 141 real SNARK vulnerabilities~\cite{chaliasos2024sok} motivates testing each emitted circuit against a reference model, as the cross-check in Chapter~\ref{ch:implementation} does.
+
+\subsection{Where this report differs}
+The related work leaves four gaps that this report addresses. First, no published comparison measures the same approximation families on both R1CS and UltraHonk. Second, $\sqrt{x}$ and $\ln x$ are rarely benchmarked as standalone functions. Third, the on-chain DeFi algorithms, which use products wider than the proof field, are not compared with circuits that compute the same quantity. Fourth, the rounding direction and the formula, rather than the approximation alone, are seldom treated as part of correctness. The rest of the report addresses each gap in turn.

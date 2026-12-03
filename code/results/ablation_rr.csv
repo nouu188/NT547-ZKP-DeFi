@@ -1,0 +1,5 @@
+func,eps,direct_status,direct_s,direct_d,direct_mode,direct_r1cs,direct_mix_bits,rr_status,rr_s,rr_d,rr_mode,rr_r1cs,rr_mix_bits,rr_over_direct_r1cs
+exp,2^-12,ok,6,3,lazy,305,16.7078,ok,5,1,lazy,364,18.0151,1.193
+exp,2^-20,ok,6,4,lazy,338,11.3973,ok,5,2,lazy,405,9.4320,1.198
+ln,2^-12,infeasible,,,,,,ok,4,1,lazy,349,19.9411,
+ln,2^-20,infeasible,,,,,,ok,5,2,lazy,407,10.3643,

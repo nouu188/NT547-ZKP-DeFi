@@ -1,0 +1,98 @@
+% NT547 project report: longer, chapter-based companion to the paper.
+% Build: `make report` from the project root, or `latexmk main.tex` in this folder.
+\documentclass[11pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,nameinlink]{cleveref}
+\usepackage{microtype}
+\usepackage{cite}
+\usepackage{setspace}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\linespread{1.05}\selectfont
+\setlength{\textfloatsep}{10pt plus 2pt minus 4pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\emergencystretch=3em
+
+\graphicspath{{figures/}}
+
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single,
+  numbers=left, numberstyle=\tiny, keepspaces=true, showstringspaces=false,
+  columns=flexible, xleftmargin=1.5em}
+
+\begin{document}
+
+\pagenumbering{roman}
+
+\begin{titlepage}
+  \centering
+  {\large\scshape Vietnam National University, Ho Chi Minh City\par}
+  {\large\scshape University of Information Technology\par}
+  \vspace{0.6cm}
+  \rule{0.6\textwidth}{0.4pt}\par
+  \vspace{2.2cm}
+  {\large NT547 -- Course Project Report\par}
+  \vspace{1.0cm}
+  {\LARGE\bfseries Backend-Aware Approximation of\\[0.25em]
+    Non-Polynomial Functions in Zero-Knowledge\\[0.25em]
+    Circuits for DeFi\par}
+  \vspace{2.2cm}
+  {\large
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Student} & \textbf{Student ID} \\
+    \midrule
+    Duong Phuoc Thinh & 23521497 \\
+    Cao Trinh Thinh & 23521493 \\
+    \bottomrule
+  \end{tabular}\par}
+  \vspace{1.2cm}
+  {\large \textbf{Supervisor:} Tran Tuan Dung\par}
+  \vfill
+  {\large Ho Chi Minh City, December 2026\par}
+\end{titlepage}
+
+\begin{abstract}
+Zero-knowledge proofs can show that a decentralized finance (DeFi) computation was carried out correctly without revealing its private inputs. Because the proof system only adds and multiplies field elements, exponentials, logarithms, square roots and the normal distribution must be approximated in fixed point, and each approximation trades numerical error against circuit size and proving cost. This report follows the four steps of the course rubric. It reads Sridhar et al.\ (USENIX Security 2026, ranked A* in the CORE ranking), which approximates these functions with Gauss--Legendre (GL) quadrature and Pad\'{e} approximants. It reproduces the paper's microbenchmarks in two ways, by running the authors' artifact and by re-implementing the setting in its own intermediate representation. It measures lookup tables, piecewise and global polynomials, range reduction and the paper's methods on two proof backends, Groth16 over R1CS and UltraHonk. It improves the methods with a backend-aware selection, a hybrid of range reduction and piecewise polynomials, and DeFi-specific formula designs.
+
+The authors' artifact reproduces the per-call prover times of Table~2: all 16 cells lie 6 to 32\% below the paper's values, and the 32-bit lookup slow-down does not reproduce. The GL error of about 4 bits holds for $e^{-x}$ under the paper's node schedule (3.5 bits at eight nodes and 32-bit scale), but the guarantee depends on the node count and the scale, and it is 0.0 bits for $\sigma(x)$ under the same schedule. At $\varepsilon=2^{-20}$, Pad\'{e} and GL need 1.8 to 2.9 times the R1CS constraints of hybrid range reduction, yet lie within 5\% of it in UltraHonk gates. In the reproduction setting, the piecewise polynomial selected for UltraHonk needs 13 to 31\% fewer UltraHonk gates per evaluation than the tested Pad\'{e} settings in three of four cases (the fourth is 2.6\% higher), and it needs 1.6 to 2.2 times fewer R1CS constraints than Pad\'{e} and 6.8 to 11.9 times fewer than GL. For Balancer swaps, a cancellation-free formula lowers the maximum relative error from $2.2\times10^{-12}$ to $2.2\times10^{-18}$, and safe rounding gave no overpayment in 2000 trades. A Uniswap v3 circuit uses 41\% fewer R1CS constraints than a Q96 port of TickMath, and a Black--Scholes circuit has a maximum error of $1.6\times10^{-13}$ of the spot price, against $1.9\times10^{-7}$ for a float64 reference. The best approximation depends on the proof backend, and the formula, not only the approximation, controls DeFi accuracy.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+
+\include{chapters/01-introduction}
+\include{chapters/02-background}
+\include{chapters/03-paper}
+\include{chapters/04-reproduction}
+\include{chapters/05-improvements}
+\include{chapters/06-implementation}
+\include{chapters/07-evaluation}
+\include{chapters/08-conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\appendix
+\include{chapters/a-appendix}
+
+\end{document}

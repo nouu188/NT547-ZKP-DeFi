@@ -1,0 +1,50 @@
+\chapter{Conclusion and Future Work}\label{ch:conclusion}
+
+\section{Summary}\label{sec:summary}
+The report followed the four steps of the assignment. It read a CORE-ranked paper on approximating non-polynomial functions in zero-knowledge circuits, reproduced part of its microbenchmarks, measured the methods on two proof backends, and improved and extended them for DeFi formulas. The research questions of Section~\ref{sec:rq} are answered below. The rubric checklist in \cref{tab:checklist} gives, for each step, what was done and where it is reported.
+
+\section{Answers to the research questions}\label{sec:answers}
+\paragraph{RQ1: does the paper's evaluation reproduce?} Partly. The per-call prover times of the authors' artifact are 6 to 32\% below the paper's values in all 16 cells of Table~2 for $\sigma(x)$ and $e^{-x}$, and Pad\'{e} is the fastest method at 16 bits in both sources. The GL error of about 4 bits holds for $e^{-x}$ under the paper's node schedule (3.5 to 3.7 bits guaranteed), but for $\sigma(x)$ the same schedule gives a guaranteed error of 0.0 bits, and the guarantee depends strongly on the node count and the scale. The Pad\'{e} errors cannot be matched in the same setting, because the paper does not release its error script. Two claims do not reproduce under the artifact's settings: the slow-down of the 32-bit lookup circuit, and the 1.7-fold speed-up of Pad\'{e} over Taylor. The artifact's pinned versions fail on this machine, so the reproduction uses \texttt{bb} 6.0.0 (Chapter~\ref{ch:reproduction}).
+
+\paragraph{RQ2: how do the methods compare across backends and functions?} The cheapest configuration depends on the backend. R1CS rewards many low-degree segments and penalises the range-check work of Pad\'{e} and GL. UltraHonk rewards fewer, higher-degree segments and makes Pad\'{e} and GL competitive. At $\varepsilon=2^{-20}$, Pad\'{e} and GL need 1.8 to 2.9 times the R1CS constraints of the hybrid range-reduction circuit, but they lie within 5\% of it in UltraHonk gates. The backends disagree on the optimum in 10 of 12 (family, target) combinations, and the cross-penalty reaches 101\%. Range reduction is required for $\ln$ and for the wide Uniswap tick range, whereas a direct piecewise polynomial is cheaper for $\exp$ on $[-16,16)$. The square root is best computed by a hint and a verification, which is exact and cheapest.
+
+\paragraph{RQ3: can a backend-aware hybrid and DeFi-specific fixes improve on them?} Yes, in both parts of the question. In the reproduction setting, the piecewise polynomial selected for UltraHonk needs 13 to 31\% fewer UltraHonk gates per evaluation than the tested Pad\'{e} settings in three of four cases (the fourth is 2.6\% higher), and GL needs 1.8 to 3.2 times the gates. On Groth16 the same configuration needs 1.6 to 2.2 times fewer constraints than Pad\'{e}, and 6.8 to 11.9 times fewer than GL (\cref{tab:cost}). For the DeFi formulas, the largest accuracy risks came from the formula, namely cancellation, rounding direction and field overflow, rather than from the approximation itself. A cancellation-free Balancer formula lowers the maximum relative error from $2.2\times10^{-12}$ to $2.2\times10^{-18}$, and safe rounding gives no overpayment in the test set. A Uniswap circuit uses 41\% fewer R1CS constraints than the Q96 port but 57\% more UltraHonk gates. A Black--Scholes call has a maximum error of $1.6\times10^{-13}$ of the spot price, against $1.9\times10^{-7}$ for the float64 Abramowitz and Stegun reference.
+
+\section{Rubric checklist}\label{sec:checklist}
+\cref{tab:checklist} maps each step of the assignment to the evidence in this report.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Rubric checklist. ``Status'' records whether the step was completed in full, in part, or with a claim that did not reproduce.}
+  \label{tab:checklist}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.9cm}}
+    \toprule
+    Step & What was done & Where in the report & Status \\
+    \midrule
+    Read & A CORE-ranked paper (USENIX Security 2026, A*) summarised: problem, GL inverse check, Pad\'{e} approximant, setup and key claims; claims C1--C7 selected for testing & Chapter~\ref{ch:paper} & Done \\
+    \addlinespace
+    Reproduce & Route R1: authors' artifact run on our machine (16 cells of Table~2). Route R2: our re-implementation of the microbenchmark setting, with errors (Table~\ref{tab:repro-errors}) and cost at matched settings (Table~\ref{tab:cost}) & Chapter~\ref{ch:reproduction}, Table~\ref{tab:verdict} & Partly: C1 reproduced in scale; C2 and C3 partly; C5 and C6 not reproduced \\
+    \addlinespace
+    Measure & Experiments E1 to E5 on both backends: main comparison, backend-aware selection, batch amortisation, ablations and workloads, Black--Scholes; 34 of 34 circuits cross-checked & Chapter~\ref{ch:evaluation}, Chapter~\ref{ch:implementation} & Done \\
+    \addlinespace
+    Improve and extend & Backend-aware selection; hybrid range reduction and piecewise polynomial; hint-and-verify square root; lazy rescaling; second backend (Groth16); Balancer cancellation-free form and safe rounding; Uniswap v3 circuit; Black--Scholes circuit & Chapter~\ref{ch:design}, Chapter~\ref{ch:evaluation} (E2, E4, E5) & Done, with the safe-rounding margin validated but not proven \\
+    \addlinespace
+    Critical analysis & Honest and guaranteed error of GL are reported separately; the guarantee depends on the node count and the scale; the error metric of the paper is not released & Section~\ref{sec:gl-honest}, Section~\ref{sec:repro-errors} & Done \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Limitations}\label{sec:limitations}
+The study has the limits listed in Section~\ref{sec:threats} and Section~\ref{sec:repro-threats}. The most important are the following. All measurements were made on one machine, and the circuits are small, so timings are dominated by fixed costs and say little about large circuits. The reproduction uses the artifact's own parameter presets and our re-implementation, not the paper's unstated settings, and its error metric is our definition. The errors were measured on grids and random inputs, and only the square-root hint and the algebraic identities are exact. The safe rounding margin is validated on separate trades, not proven. The Groth16 keys come from a single-contributor setup intended for benchmarking. The DeFi baselines are Python ports of on-chain code, not calls to the deployed contracts, and the Abramowitz and Stegun coefficients were not read from the original table. The UltraHonk cost is not captured well by the linear model, so the selection step depends on compiled counts.
+
+\section{Future work}\label{sec:future}
+Several directions follow from these results.
+\begin{itemize}
+  \item \textbf{Reproduction of the remaining claims.} The application benchmarks of Table~3, the 64- and 120-bit rows of Table~2, and the depth claim could be tested if the authors release their circuits or if the parameter choices are confirmed. A Pad\'{e} run at degree 5 for 32 bits, the artifact's setting that our sweep did not include, would close part of the partial result of claim C3.
+  \item \textbf{Larger circuits and more backends.} The prover-time results are flat because every circuit is small. Measuring circuits of $2^{14}$ or more constraints, and sum-check or lookup-native backends such as Lasso and Jolt, would show whether the method ranking changes with size.
+  \item \textbf{Proven error bounds.} The grid errors could be replaced by certified bounds, for example with interval arithmetic or Sollya-generated polynomials~\cite{chevillard2010sollya}. This would turn the safe-rounding margin and the GL guarantee into theorems.
+  \item \textbf{More DeFi formulas.} The StableSwap invariant~\cite{egorov2019stableswap} and option-pricing variants beyond the Black--Scholes call would test whether the formula-level findings generalise. Balancer weights other than 1, 4 and $\tfrac14$ would test the cancellation-free form more widely.
+  \item \textbf{Cost models.} A cost model for UltraHonk that accounts for table sizes, fixed overhead and power-of-two sizing would make the optimizer's choice possible without compiling every candidate.
+  \item \textbf{Reproduction on public ceremonies.} Replacing the local Powers-of-Tau files with a published ceremony would remove the benchmarking caveat from the Groth16 timings.
+\end{itemize}

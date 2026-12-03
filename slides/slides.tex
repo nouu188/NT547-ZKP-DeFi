@@ -1,0 +1,437 @@
+% NT547 PROGRESS REPORT deck — 10 slides, assertion-evidence, redesigned visual system (16:9, metropolis base).
+% Previous versions: slides-progress-v1.tex, slides-progress-v2.tex. Detailed deck: slides-detailed.tex.
+% Build: `make slides` from the project root (writes slides/slides.pdf).
+% Notes version (printable speaking script, slides/slides-notes.pdf):
+%   cd slides && pdflatex -interaction=nonstopmode -jobname=slides-notes '\def\withnotes{1}\input{slides.tex}'  (run twice)
+% Design system:
+%   font Fira Sans; palette navy (titles), ink (text), slate (secondary), mist (card fill), amber (brand accent);
+%   semantic data colours identical to the figures: Groth16 = blue, UltraHonk = vermillion, ours/positive = green.
+%   One claim per slide (title <= 2 lines), one visual as evidence, <= ~20 words of body text, details in \note{}.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,sectionpage=none]{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage[sfdefault,scaled=.92]{FiraSans}
+\usepackage{amsmath}
+\usepackage{newtxsf}
+\usepackage{graphicx}
+\usepackage{fontawesome5}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,shapes.arrows,shapes.symbols}
+
+\tikzset{
+  step/.style={signal, signal to=east, signal from=west, fill=#1, text=white,
+    minimum height=1.0cm, minimum width=3.05cm, font=\small\bfseries, inner xsep=8pt},
+  outbox/.style={rounded corners=5pt, fill=#1!10, draw=#1!60, line width=0.8pt, minimum width=3.9cm,
+    minimum height=0.95cm, align=left, font=\small},
+}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\tcbset{before upper={\raggedright}}
+
+\ifdefined\withnotes
+  \setbeameroption{show only notes}
+\fi
+
+% ---------------------------------------------------------------- palette
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{navy}{HTML}{12355B}
+\definecolor{slate}{HTML}{64748B}
+\definecolor{mist}{HTML}{EEF2F7}
+\definecolor{line}{HTML}{CBD5E1}
+\definecolor{amber}{HTML}{E69F00}
+\definecolor{gsixteen}{HTML}{0072B2}   % Groth16 / R1CS
+\definecolor{uhonk}{HTML}{D55E00}      % UltraHonk
+\definecolor{ours}{HTML}{009E73}       % ours / positive
+
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamercolor{progress bar}{fg=amber,bg=mist}
+\setbeamercolor{page number in head/foot}{fg=slate}
+\setbeamercolor{alerted text}{fg=uhonk}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{page number in head/foot}{size=\scriptsize}
+\setbeamertemplate{frametitle continuation}{}
+
+% ---------------------------------------------------------------- components
+\newcommand{\claim}[1]{\frametitle{#1}}
+% soft card: colour, height, body
+\newtcolorbox{softcard}[2][]{enhanced, colback=#2!7, colframe=#2!7, boxrule=0pt, arc=5pt,
+  left=9pt, right=9pt, top=7pt, bottom=7pt, #1}
+% icon card: colour, icon, title, text
+\newcommand{\iconcard}[5][cards]{%
+  \begin{tcolorbox}[enhanced, colback=#2!7, colframe=#2!7, boxrule=0pt, arc=5pt, equal height group=#1,
+      left=9pt, right=9pt, top=6pt, bottom=6pt]
+    {\color{#2}\large #3}\hspace{7pt}{\bfseries\color{ink}\normalsize #4}\par\vspace{4pt}
+    {\footnotesize\color{slate} #5}
+  \end{tcolorbox}}
+% pill label: colour, text
+\newcommand{\pill}[2]{\tikz[baseline=(p.base)]\node[fill=#1!14, text=#1!75!black, rounded corners=7pt,
+  inner xsep=7pt, inner ysep=2.6pt, font=\scriptsize\bfseries] (p) {#2};}
+% big number: colour, number, label
+\newcommand{\bignum}[3]{{\color{#1}\fontsize{28}{30}\selectfont\bfseries #2}\par\vspace{4pt}{\small\color{slate} #3}}
+\newcommand{\midnum}[3]{{\color{#1}\fontsize{20}{22}\selectfont\bfseries #2}\par\vspace{4pt}{\footnotesize\color{slate} #3}}
+\newcommand{\muted}[1]{{\color{slate}#1}}
+
+\title{Backend-Aware Approximation of Non-Polynomial Functions in Zero-Knowledge Circuits for DeFi}
+\author{Duong Phuoc Thinh, Cao Trinh Thinh}
+\date{\today}
+
+\begin{document}
+
+% =====================================================================================
+% 1. Title
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[navy] (current page.north west) rectangle ([xshift=0.32cm]current page.south west);
+    % decorative arithmetic circuit (theme: only + and x gates)
+    \begin{scope}[shift={([xshift=-3.0cm, yshift=0.35cm]current page.east)},
+        gate/.style={circle, draw=navy!35, line width=0.9pt, fill=white, minimum size=0.95cm, font=\large\bfseries\color{navy}},
+        inp/.style={circle, fill=navy!8, minimum size=0.7cm, font=\small\color{navy}},
+        wire/.style={draw=navy!30, line width=0.9pt, -{Stealth[length=2mm]}}]
+      \node[inp] (x) at (-1.6, 1.9) {$x$};
+      \node[inp] (y) at (0.0, 2.3) {$y$};
+      \node[inp] (z) at (1.6, 1.9) {$z$};
+      \node[gate] (m1) at (-0.8, 0.6) {$\times$};
+      \node[gate] (a1) at (0.9, 0.6) {$+$};
+      \node[gate] (m2) at (0.0, -0.8) {$\times$};
+      \node[circle, fill=amber, minimum size=0.8cm, font=\small\bfseries\color{white}] (o) at (0, -2.1) {$e^{x}$?};
+      \draw[wire] (x) -- (m1); \draw[wire] (y) -- (m1); \draw[wire] (y) -- (a1); \draw[wire] (z) -- (a1);
+      \draw[wire] (m1) -- (m2); \draw[wire] (a1) -- (m2); \draw[wire, draw=amber] (m2) -- (o);
+    \end{scope}
+  \end{tikzpicture}
+  \begin{minipage}{0.62\textwidth}\raggedright
+    {\color{amber}\footnotesize\bfseries NT547 \,\textbullet\, PROGRESS REPORT}\par\vspace{8pt}
+    {\color{navy}\fontsize{18}{22}\selectfont\bfseries Backend-Aware Approximation of Non-Polynomial Functions in Zero-Knowledge Circuits for DeFi\par}
+    \vspace{10pt}{\color{amber}\rule{2.2cm}{2.2pt}}\par\vspace{10pt}
+    {\small\bfseries Duong Phuoc Thinh} {\small\muted{23521497}}\par\vspace{2pt}
+    {\small\bfseries Cao Trinh Thinh} {\small\muted{23521493}}\par\vspace{6pt}
+    {\small\muted{Supervisor:} \small Tran Tuan Dung}\par\vspace{6pt}
+    {\footnotesize\muted{University of Information Technology, VNU-HCM}}\par\vspace{2pt}{\footnotesize\muted{\today}}
+  \end{minipage}
+  \note{Hello everyone. We are Duong Phuoc Thinh and Cao Trinh Thinh. This is our NT547 progress report, supervised by Tran Tuan Dung.
+
+Today I will show what we have built and measured so far. The main question is simple: when a zero-knowledge proof has to compute a curved function, which approximation should we use?
+
+Timing: about 20 seconds. Transition: let us start with a DeFi example.}
+\end{frame}
+
+% =====================================================================================
+% 2. Problem
+\begin{frame}
+  \claim{DeFi needs exp, ln and square roots, but a ZK circuit only has $+$ and $\times$}
+  \vspace{2pt}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \begin{softcard}[equal height group=prob]{navy}
+      {\color{navy}\large\faExchange*}\hspace{6pt}{\bfseries A swap in a DeFi pool (Balancer)}\par\vspace{10pt}
+      \centering
+      {\large $A_{\mathrm{out}} = B_{\mathrm{out}}\Big(1-\big(\tfrac{B_{\mathrm{in}}}{B_{\mathrm{in}}+A_{\mathrm{in}}}\big)^{\textcolor{uhonk}{\boldsymbol{w}}}\Big)$}\par\vspace{12pt}
+      \raggedright
+      {\small\color{slate} The power hides an exponential and a logarithm:}\par\vspace{4pt}
+      \centering{\color{uhonk}\large $x^{w} = e^{\,w\ln x}$}\par
+    \end{softcard}
+    \column{0.41\textwidth}
+    \begin{softcard}[equal height group=prob]{navy}
+      {\color{navy}\large\faMicrochip}\hspace{6pt}{\bfseries A ZK circuit}\par\vspace{8pt}
+      \centering
+      \begin{tikzpicture}[key/.style={rounded corners=4pt, minimum width=1.25cm, minimum height=0.95cm, font=\Large\bfseries},
+                          off/.style={key, fill=white, draw=line, text=slate!80, font=\large}]
+        \node[key, fill=navy, text=white] (p) at (0,0) {$+$};
+        \node[key, fill=navy, text=white] at (1.45,0) {$\times$};
+        \node[off] (k1) at (0,-1.15) {exp};
+        \node[off] (k2) at (1.45,-1.15) {ln};
+        \node[off] (k3) at (2.9,-1.15) {$\sqrt{\ }$};
+        \node[off, font=\LARGE] (k4) at (2.9,0) {$\boldsymbol{\div}$};
+        % strike each unavailable key
+        \foreach \k in {k1,k2,k3,k4} {
+          \draw[uhonk!85, line width=0.9pt, line cap=round] ([shift={(4pt,4pt)}]\k.south west) -- ([shift={(-4pt,-4pt)}]\k.north east);
+        }
+      \end{tikzpicture}\par\vspace{6pt}
+      {\footnotesize\color{slate} Only two buttons work.}
+    \end{softcard}
+  \end{columns}
+  \vspace{6pt}
+  \centering{\color{navy}\bfseries\faArrowRight\ \ So these functions must be \emph{approximated} --- accurately and cheaply.}
+  \note{Let us start with a decentralised exchange. This is a Balancer pool. It holds two tokens, and you can swap one for the other. You send some token A in, and the pool pays you token B out.
+
+The amount you receive comes from the formula on the slide. It has a power with a fractional exponent, so we need functions such as exp and ln. Square roots appear in related formulas too.
+
+On the right is the problem. A zero-knowledge circuit is like a calculator with only two keys, plus and times. The grey keys do not exist.
+
+Timing: about 60 seconds. Transition: so we must approximate these functions with plus and times only.}
+\end{frame}
+
+% =====================================================================================
+% 3. The paper
+\begin{frame}
+  \claim{We reproduce and extend a USENIX Security 2026 paper (CORE A*)}
+  \begin{tcolorbox}[enhanced, colback=white, colframe=line, boxrule=0.6pt, arc=5pt, left=12pt, right=12pt, top=7pt, bottom=7pt,
+      overlay={\fill[navy] (frame.north west) rectangle ([xshift=4pt]frame.south west);}]
+    \pill{navy}{USENIX Security 2026}\ \pill{amber}{CORE A*}\par\vspace{6pt}
+    {\bfseries\large\color{ink} Efficiently Provable Approximations for Non-Polynomial Functions}\par\vspace{2pt}
+    {\footnotesize\color{slate} Sridhar, Srinivasan, Papadopoulos, Papamanthou}\par\vspace{8pt}
+    \begin{columns}[T]
+      \column{0.33\linewidth}{\small{\color{navy}\faChartArea}\ \ Gauss--Legendre: check the answer with an integral}
+      \column{0.33\linewidth}{\small{\color{navy}\faDivide}\ \ Padé: a fraction of two short polynomials}
+      \column{0.30\linewidth}{\small{\color{navy}\faCube}\ \ Built in Noir only (one proof system)}
+    \end{columns}
+  \end{tcolorbox}
+  \vspace{6pt}
+  \centering
+  \begin{tikzpicture}
+    \node[step=navy!92] (a) at (0,0) {\faBookOpen\ \ Read \ \faCheck};
+    \node[step=navy!80] (b) at (3.2,0) {\faRedo\ \ Reproduce \ \faCheck};
+    \node[step=navy!68] (c) at (6.4,0) {\faRuler\ \ Measure \ \faCheck};
+    \node[step=amber] (d) at (9.6,0) {\faRocket\ \ Improve \ \faCheck};
+  \end{tikzpicture}\par\vspace{4pt}
+  {\footnotesize\color{slate} The four steps required by the course --- all done.}
+  \note{Our rubric has four steps. We had to read a paper, reproduce part of it, measure it ourselves, and then improve or extend it.
+
+The paper is by Sridhar and colleagues, published at USENIX Security 2026, which is a CORE A-star venue. Their method uses Padé fractions and a Gauss-Legendre check. They implemented it for one proof system only, Noir.
+
+The strip at the bottom shows our progress. We have done all four steps. The next slides show how.
+
+Timing: about 60 seconds. Transition: first, let us see what kinds of approximation exist.}
+\end{frame}
+
+% =====================================================================================
+% 4. Toolbox
+\begin{frame}
+  \claim{Six ways to approximate a function, each trading accuracy for proof cost}
+  \vspace{2pt}
+  \begin{columns}[T]
+    \column{0.32\textwidth}
+      \iconcard[tb]{navy}{\faTable}{Lookup table}{Store values, read the nearest one.}
+      \vspace{1pt}
+      \iconcard[tb]{navy}{\faCheckDouble}{Hint and verify}{The prover answers; the circuit only checks.}
+    \column{0.32\textwidth}
+      \iconcard[tb]{navy}{\faChartLine}{Piecewise polynomial}{One short polynomial per segment.}
+      \vspace{1pt}
+      \iconcard[tb]{amber}{\faDivide}{Padé\hfill\pill{amber}{paper}}{A fraction of two polynomials.}
+    \column{0.32\textwidth}
+      \iconcard[tb]{navy}{\faCompressArrows*}{Range reduction}{Shrink the input first: $e^{x}=2^{k}e^{r}$.}
+      \vspace{1pt}
+      \iconcard[tb]{amber}{\faChartArea}{Gauss--Legendre\hfill\pill{amber}{paper}}{Check the answer with an integral.}
+  \end{columns}
+  \note{Here are the families of techniques. The four boxes are families we studied in general.
+
+Lookup table: we store values at fixed points and read the nearest one. It is simple, but needs a big table to be accurate.
+
+Piecewise polynomial: we split the input range into segments and use one short polynomial in each. More segments give more accuracy, but also more constraints.
+
+Range reduction: we use identities such as e to the x equals two to the k times e to the r, so only a small part needs an approximation.
+
+Hint and verify: the prover computes the answer and gives it to the circuit, and the circuit only checks it. Checking is much cheaper than computing.
+
+The bottom strip shows the two methods from the paper: Padé fractions and Gauss-Legendre quadrature. Together these make six ways.
+
+Timing: about 60 seconds. Transition: to compare them fairly, every method must be built in the same way.}
+\end{frame}
+
+% =====================================================================================
+% 5. Method
+\begin{frame}
+  \claim{One description compiles to two proof systems, checked automatically}
+  \vspace{4pt}
+  \begin{columns}[c]
+    \column{0.64\textwidth}
+    \centering
+    \begin{tikzpicture}[
+        src/.style={rounded corners=5pt, fill=navy, text=white, minimum width=2.7cm, minimum height=1.5cm, align=center, font=\small\bfseries},
+        arr/.style={-{Stealth[length=2.6mm]}, line width=1pt, draw=slate}]
+      \node[src] (ir) at (0,0) {\Large\faFileCode\\[3pt] One method\\description};
+      \node[outbox=ours] (i) at (4.6, 1.25) {\color{ours!70!black}\faPython\ \ \textbf{Python reference}};
+      \node[outbox=gsixteen] (c) at (4.6, 0) {\color{gsixteen}\faCogs\ \ \textbf{Circom} $\to$ Groth16};
+      \node[outbox=uhonk] (n) at (4.6, -1.25) {\color{uhonk}\faCogs\ \ \textbf{Noir} $\to$ UltraHonk};
+      \draw[arr] (ir.east) -- ++(0.55,0) |- (i.west);
+      \draw[arr] (ir.east) -- (c.west);
+      \draw[arr] (ir.east) -- ++(0.55,0) |- (n.west);
+    \end{tikzpicture}
+    \column{0.33\textwidth}
+    \begin{softcard}{ours}
+      \centering
+      \bignum{ours}{34\,/\,34}{circuits give identical outputs}
+    \end{softcard}
+    \vspace{2pt}
+    {\footnotesize\color{slate}\faUserShield\ \ tampered witnesses are rejected}\par\vspace{3pt}
+    {\footnotesize\color{slate}\faBoxOpen\ \ the authors' own code also runs here}
+  \end{columns}
+  \note{This slide shows how we avoid writing every circuit three times. We describe each method once, in a small intermediate form.
+
+From that single description we generate three things: a reference program that computes the answer, a Circom circuit for Groth16, and a Noir circuit for UltraHonk. Groth16 and UltraHonk are two proof systems. You can think of them as two printers that take the same design file.
+
+We then run all of them on the same inputs. All 34 circuits give exactly the same outputs. This matters, because a wrong circuit would make our cost numbers meaningless. Every proof also verifies.
+
+The second badge is about the authors' code. We also ran their published artifact on our machine, which I explain on the next slide.
+
+Timing: about 55 seconds. Transition: so, what did the reproduction show?}
+\end{frame}
+
+% =====================================================================================
+% 6. Reproduction
+\newcommand{\reprow}[4]{%
+  \begin{tcolorbox}[enhanced, colback=white, colframe=line, boxrule=0.5pt, arc=5pt, left=10pt, right=10pt, top=6pt, bottom=6pt,
+      overlay={\fill[#1] (frame.north west) rectangle ([xshift=4pt]frame.south west);}]
+    \begin{minipage}[c]{0.17\linewidth}\pill{#1}{#2}\end{minipage}%
+    \begin{minipage}[c]{0.37\linewidth}\raggedright{\bfseries\small #3}\end{minipage}%
+    \hspace{0.02\linewidth}%
+    \begin{minipage}[c]{0.44\linewidth}\raggedright{\small\color{slate} #4}\end{minipage}
+  \end{tcolorbox}\vspace{-3pt}}
+\begin{frame}
+  \claim{The paper's speed results reproduce; its accuracy claims hold only partly}
+  \vspace{6pt}
+  \reprow{ours}{Reproduced}{Prover time (authors' code)}{6--32\% faster on our laptop; same ranking at 16-bit}
+  \reprow{amber}{Conditional}{Gauss--Legendre $\approx$ 4 error bits}{3.5 bits, but only when nodes grow with precision (8 nodes, 32-bit)}
+  \reprow{slate}{Partly}{Padé / Taylor error bits}{The paper's error script is not released --- only partly comparable}
+  \vspace{8pt}
+  {\footnotesize\color{slate}\faInfoCircle\ \ Two routes: we ran the authors' artifact, and rebuilt their methods in our own tool.}
+  \note{This table is our reproduction. Go row by row.
+
+Row one: the prover times of the authors' artifact reproduce. On our laptop they are six to thirty-two percent faster than the paper reports, mostly six to eighteen percent. At sixteen bits the ranking of the methods is the same.
+
+Row two: the claim of about four error bits for Gauss-Legendre holds only when the number of nodes grows with the precision. With eight nodes at 32-bit precision we measure 3.5 bits.
+
+Row three: the Padé and Taylor error bits we cannot fully check, because the paper's error script is not released.
+
+Now a term you will need. The honest error is the error when the prover follows the rules. The guaranteed error is the worst error a cheating prover can still get past the check. For Gauss-Legendre the honest error is zero, but the guaranteed error is a few bits.
+
+Timing: about 70 seconds. Transition: now our own improvements, starting with the choice of method.}
+\end{frame}
+
+% =====================================================================================
+% 7. Improvement 1
+\newcommand{\statpanel}[3]{%
+  \begin{tcolorbox}[enhanced, colback=#1!5, colframe=#1!5, boxrule=0pt, arc=6pt, equal height group=stat, left=12pt, right=12pt, top=12pt, bottom=10pt,
+      overlay={\fill[#1] (frame.north west) rectangle ([yshift=-5pt]frame.north east);}]
+    {\bfseries\color{#1} #2}\par\vspace{8pt}
+    #3
+  \end{tcolorbox}}
+\begin{frame}
+  \claim{Improvement 1: pick the method for the proof system}
+  \vspace{2pt}
+  \begin{columns}[T]
+    \column{0.45\textwidth}
+    \statpanel{gsixteen}{\faCogs\ \ Groth16 (R1CS)}{%
+      \midnum{gsixteen}{1.8--2.9$\times$}{fewer constraints than Padé and Gauss--Legendre (our hybrid, same accuracy)}}
+    \column{0.51\textwidth}
+    \statpanel{uhonk}{\faCogs\ \ UltraHonk {\normalfont\color{slate}\small (the paper's own system)}}{%
+      \begin{minipage}[t]{0.47\linewidth}\raggedright\midnum{uhonk}{up to 31\%}{fewer gates than Padé\\ (3 of 4 cases)}\end{minipage}\hfill
+      \begin{minipage}[t]{0.49\linewidth}\raggedright\midnum{uhonk}{1.8--3.2$\times$}{fewer gates than\\ Gauss--Legendre}\end{minipage}}
+  \end{columns}
+  \vspace{8pt}
+  \centering{\color{navy}\faRandom\ \ The best setting differs between the two systems in \textbf{10 of 12} cases.}
+  \note{Our first improvement is to pick the method for the proof system. A method that is cheap on one system can be expensive on the other.
+
+On the left, Groth16. Our hybrid of range reduction and piecewise polynomials needs one point eight to two point nine times fewer constraints than Padé or Gauss-Legendre, for the same target.
+
+On the right, UltraHonk, which is the proof system the paper itself used. Our method needs up to thirty-one percent fewer gates than Padé, in three of four cases; in the fourth it needs about three percent more. Against Gauss-Legendre it needs 1.8 to 3.2 times fewer gates, at equal accuracy.
+
+The footer is the key message. The best setting differs between the two systems in ten of the twelve cases we tested. So we choose the method per system.
+
+Note on the error terms: an honest error is the error when the prover follows the rules, and a guaranteed error is the worst error a cheating prover can still get past the check. Gauss-Legendre has zero honest error but a few bits of guaranteed error, which is still within our target.
+
+Timing: about 60 seconds. Transition: the second improvement is in the DeFi formula itself.}
+\end{frame}
+
+% =====================================================================================
+% 8. Improvement 2
+\begin{frame}
+  \claim{Improvement 2: fix the DeFi formula, not only the approximation}
+  \vspace{2pt}
+  \begin{columns}[T]
+    \column{0.58\textwidth}
+    {\small\bfseries Balancer swap: maximum relative error}\par
+    {\scriptsize\color{slate} 2000 trades, log scale --- shorter bar is better}\par\vspace{6pt}
+    \begin{tikzpicture}[x=0.68cm, y=1cm]
+      % log10 scale: x = log10(err) + 19
+      \foreach \e in {-18,-16,-14,-12} { \draw[line] (\e+19,-0.25) -- (\e+19,2.75); \node[font=\scriptsize, text=slate] at (\e+19,-0.5) {$10^{\e}$}; }
+      \fill[slate!45, rounded corners=2pt] (0,2.15) rectangle (7.34,2.65);
+      \node[anchor=west, font=\scriptsize] at (7.45,2.4) {$2.2\times10^{-12}$};
+      \node[anchor=east, font=\scriptsize] at (-0.15,2.4) {Direct circuit};
+      \fill[slate!80, rounded corners=2pt] (0,1.25) rectangle (4.86,1.75);
+      \node[anchor=west, font=\scriptsize] at (4.97,1.5) {$7.3\times10^{-15}$};
+      \node[anchor=east, font=\scriptsize] at (-0.15,1.5) {On-chain code};
+      \fill[ours, rounded corners=2pt] (0,0.35) rectangle (1.34,0.85);
+      \node[anchor=west, font=\scriptsize\bfseries, text=ours!80!black] at (1.45,0.6) {$2.2\times10^{-18}$};
+      \node[anchor=east, font=\scriptsize\bfseries, text=ours!80!black] at (-0.15,0.6) {Ours (rewritten)};
+    \end{tikzpicture}
+    \column{0.38\textwidth}
+    \iconcard[s8]{ours}{\faShield*}{Safe rounding}{0 overpayments in 2000 trades.}
+    \vspace{6pt}
+    \iconcard[s8]{uhonk}{\faExclamationTriangle}{Uniswap}{On-chain maths overflows the proof field --- redesigned.}
+  \end{columns}
+  \note{Our second improvement is about the formula, not only the approximation. The Balancer swap formula contains a term one minus b to the power w, where b is close to one for a small trade. The computer subtracts two nearly equal numbers, and many digits are lost. This is called cancellation.
+
+The on-chain Balancer code has this problem. In our exact port, the maximum error over two thousand random trades is seven point three times ten to the minus fifteen. Note that the bars are on a log scale, so the short bar is much more accurate.
+
+We rewrote the same quantity so that no nearly equal numbers are subtracted. The error falls to two point two times ten to the minus eighteen.
+
+We also add a small safety margin in the rounding. On our test trades this gave zero overpayments. Be clear: this is tested, not proven.
+
+Uniswap had a different problem. Its on-chain code multiplies numbers larger than the proof field can hold, so we redesigned that calculation.
+
+Timing: about 65 seconds. Transition: now, where the project stands.}
+\end{frame}
+
+% =====================================================================================
+% 9. Status
+\newcommand{\stepcard}[3]{%
+  \begin{tcolorbox}[enhanced, colback=ours!7, colframe=ours!7, boxrule=0pt, arc=5pt, equal height group=steps, left=8pt, right=8pt, top=7pt, bottom=7pt]
+    {\color{navy}\large #1}\hfill{\color{ours}\large\faCheckCircle}\par\vspace{4pt}
+    {\bfseries\small #2}\par\vspace{2pt}{\scriptsize\color{slate} #3}
+  \end{tcolorbox}}
+\begin{frame}
+  \claim{Status: all four rubric steps are done}
+  \vspace{2pt}
+  \begin{columns}[T]
+    \column{0.235\textwidth}\stepcard{\faBookOpen}{Read}{USENIX Security 2026 paper}
+    \column{0.235\textwidth}\stepcard{\faRedo}{Reproduce}{Authors' code and our rebuild}
+    \column{0.235\textwidth}\stepcard{\faRuler}{Measure}{6 experiments, 34 circuits}
+    \column{0.235\textwidth}\stepcard{\faRocket}{Improve}{2 improvements + extensions}
+  \end{columns}
+  \vspace{10pt}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    {\bfseries\color{navy}\faArrowRight\ \ Next}\par\vspace{4pt}
+    {\small Finalise the report and rehearse}\par
+    {\small\color{slate} Optional: proven error bounds, more DeFi formulas}\par
+    {\footnotesize\color{slate} Deadline: to be confirmed}
+    \column{0.46\textwidth}
+    {\bfseries\color{navy}\faInfoCircle\ \ Limits}\par\vspace{4pt}
+    {\small One laptop, small circuits}\par
+    {\small Error bounds measured, not proven}
+  \end{columns}
+  \note{Here is our status. All four rubric steps are done. We read the paper, reproduced its results, ran six experiments, and made two improvements.
+
+What is left: we finish the project report and prepare the final presentation. There are also optional extensions, such as proving the error bounds and testing more DeFi formulas. I do not give dates here, because the deadline is still to be confirmed.
+
+Please keep in mind two limits. All timings come from one laptop. And the error bounds are measured on test inputs, not proven for all inputs.
+
+Timing: about 50 seconds. Transition: let me finish with the main take-home message.}
+\end{frame}
+
+% =====================================================================================
+% 10. Take-home + questions
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[navy] (current page.north west) rectangle ([xshift=0.32cm]current page.south west);
+  \end{tikzpicture}
+  \centering
+  \vspace*{0.4cm}
+  {\color{amber}\footnotesize\bfseries TAKE-HOME}\par\vspace{10pt}
+  {\color{navy}\fontsize{19}{24}\selectfont\bfseries The best approximation depends on\\ the proof system --- and on the formula.\par}
+  \vspace{14pt}{\color{amber}\rule{2.2cm}{2.2pt}}\par\vspace{16pt}
+  {\color{ink}\fontsize{30}{34}\selectfont\bfseries Questions?\par}
+  \vspace{10pt}
+  {\footnotesize\color{slate} Thank you \,\textbullet\, Duong Phuoc Thinh \& Cao Trinh Thinh \,\textbullet\, UIT, VNU-HCM}
+  \note{To summarise. The best approximation depends on two things: the proof system, and the formula itself. Choosing a method without checking both can double the cost, or make the result wrong.
+
+Thank you for listening. I am happy to take your questions.
+
+Timing: about 45 seconds, then questions.}
+\end{frame}
+
+\end{document}

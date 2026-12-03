@@ -1,0 +1,13 @@
+\section{Experimental Setup}\label{sec:experiments}
+
+All measurements ran on an Intel Core i7-1360P (16 threads, 30 GB RAM) under Linux 6.8.0, one benchmark at a time. We used Python 3.12.3 with mpmath 1.4.1, Circom 2.2.3 with snarkjs 0.7.6 for Groth16, and Noir (nargo) 1.0.0 with Barretenberg \texttt{bb} 6.0.0 for UltraHonk. Groth16 keys are per-circuit, with one contribution on a local Powers-of-Tau file and a fixed entropy string. They are for benchmarking only, not a secure ceremony.
+
+The primitives are $\exp$ on $[-16,16)$, $\ln$ on $[2^{-8},2^{16})$, $\sqrt{x}$ on $[0,2^{16})$ and $\sigma$ on $[-16,16)$, all at $f=32$. The Balancer workload uses $f=64$, the Uniswap workload returns a value at scale 96, and Black--Scholes uses $f=48$. The error grid contains every segment boundary with its two neighbours, 4096 evenly spaced inputs and 4096 uniform random inputs (seed 547). References come from mpmath at 60 digits for the primitives, 80 digits for Uniswap and 50 digits for Black--Scholes. The error is the mixed error
+\begin{equation}\label{eq:mix}
+  e_{\mathrm{mix}}(x)=\frac{|\hat y-y|}{\max(1,|y|)},
+\end{equation}
+and the error in bits is $\log_2\max(1,\max_x e_{\mathrm{mix}}(x)\,2^{f})$, the unit used by Sridhar et al.~\cite{sridhar2026efficiently}. The targets are $\varepsilon\in\{2^{-12},2^{-20}\}$.
+
+R1CS constraints come from \texttt{snarkjs r1cs info}, UltraHonk gates from \texttt{bb gates}. Each timing is the median of five runs after one warm-up. Across the 62 proved circuits, the interquartile range was a median of 2.8\% of the median for Groth16 proving and 5.6\% for \texttt{bb} proving. Every circuit must pass a correctness gate before its numbers are reported: the Circom witness and the Noir execution must equal the interpreter on 10 inputs (two endpoints and eight random, seed 547). Tamper tests shift the first hint by one unit on three circuits, and the witness generator rejects every result. All 34 circuits pass.
+
+The DeFi baselines are bit-exact Python ports of the on-chain code, pinned to source commits. The Balancer port follows the out-given-in path of Balancer v2 at 18 decimals, and the Uniswap port is TickMath at Q96. The Balancer data are 2000 random trades per pool (seed 20261203) for weight ratios $w\in\{1,4,\tfrac14\}$. The Uniswap data are 20001 evenly spaced ticks over $[-887272,887272]$ plus every tick with $|t|<1000$. The Black--Scholes data are 2000 random options (seed 547) and 84 edge cases. The companion report gives the full tables, including depth and proof sizes.

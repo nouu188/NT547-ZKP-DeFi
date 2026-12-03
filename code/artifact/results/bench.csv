@@ -1,0 +1,81 @@
+function,method,log_scale,param,rep,pk_ms,prover_ms,verifier_ms,proof_bytes,honest_err,rc
+sigmoid,pade,16,"3",1,12.0,94.14,2.38,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,16,"3",2,8.0,81.98,2.46,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,16,"3",3,7.0,85.98,2.35,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,16,"3",4,8.0,81.68,2.39,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,16,"3",5,7.0,74.32,5.32,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,32,"5",1,7.0,86.91,3.78,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,32,"5",2,10.0,102.51,5.33,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,32,"5",3,8.0,90.75,3.48,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,32,"5",4,7.0,106.06,5.11,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,pade,32,"5",5,8.0,96.8,3.97,7616,"no witness rows under pade_wits_wits",rc=0
+sigmoid,gl_quad,16,"4",1,8.0,94.27,2.32,7616,"no witness rows under gl_wits_wits",rc=0
+sigmoid,gl_quad,16,"4",2,13.0,103.92,2.37,7616,"no witness rows under gl_wits_wits",rc=0
+sigmoid,gl_quad,16,"4",3,13.0,129.05,2.70,7616,"no witness rows under gl_wits_wits",rc=0
+sigmoid,gl_quad,16,"4",4,13.0,92.83,2.44,7616,"no witness rows under gl_wits_wits",rc=0
+sigmoid,gl_quad,16,"4",5,9.0,85.15,3.89,7616,"no witness rows under gl_wits_wits",rc=0
+sigmoid,gl_quad,32,"8",1,11.0,108.3,5.22,7616,"KeyError: 'x'",rc=0
+sigmoid,gl_quad,32,"8",2,10.0,106.25,2.69,7616,"KeyError: 'x'",rc=0
+sigmoid,gl_quad,32,"8",3,9.0,105.61,4.90,7616,"KeyError: 'x'",rc=0
+sigmoid,gl_quad,32,"8",4,10.0,100.57,2.49,7616,"KeyError: 'x'",rc=0
+sigmoid,gl_quad,32,"8",5,13.0,122.52,2.46,7616,"KeyError: 'x'",rc=0
+sigmoid,poly,16,"5",1,7.0,88.02,2.84,7616,"n=100 max_err_lsb=0.579285 max_err_bits=-0.7877",rc=0
+sigmoid,poly,16,"5",2,7.0,86.44,2.41,7616,"n=100 max_err_lsb=0.579285 max_err_bits=-0.7877",rc=0
+sigmoid,poly,16,"5",3,12.0,92.11,3.70,7616,"n=100 max_err_lsb=0.579285 max_err_bits=-0.7877",rc=0
+sigmoid,poly,16,"5",4,11.0,93.26,4.53,7616,"n=100 max_err_lsb=0.579285 max_err_bits=-0.7877",rc=0
+sigmoid,poly,16,"5",5,8.0,87.15,4.45,7616,"n=100 max_err_lsb=0.579285 max_err_bits=-0.7877",rc=0
+sigmoid,poly,32,"13",1,11.0,103.89,5.02,7616,"n=100 max_err_lsb=0.587064 max_err_bits=-0.7684",rc=0
+sigmoid,poly,32,"13",2,11.0,102.87,5.20,7616,"n=100 max_err_lsb=0.587064 max_err_bits=-0.7684",rc=0
+sigmoid,poly,32,"13",3,12.0,96.09,4.32,7616,"n=100 max_err_lsb=0.587064 max_err_bits=-0.7684",rc=0
+sigmoid,poly,32,"13",4,13.0,113.24,2.36,7616,"n=100 max_err_lsb=0.587064 max_err_bits=-0.7684",rc=0
+sigmoid,poly,32,"13",5,11.0,104.35,3.05,7616,"n=100 max_err_lsb=0.587064 max_err_bits=-0.7684",rc=0
+sigmoid,lookup,32,"8",1,15.0,106.82,3.39,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,32,"8",2,14.0,107.0,2.58,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,32,"8",3,10.0,98.89,5.20,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,32,"8",4,9.0,117.2,2.52,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,32,"8",5,9.0,106.91,3.11,7616,"KeyError: 'x'",rc=0
+inv_exp,pade,16,"3",1,7.0,85.39,4.46,7616,"n=100 max_err_lsb=0.760762 max_err_bits=-0.3945",rc=0
+inv_exp,pade,16,"3",2,9.0,83.14,4.37,7616,"n=100 max_err_lsb=0.760762 max_err_bits=-0.3945",rc=0
+inv_exp,pade,16,"3",3,7.0,95.3,2.40,7616,"n=100 max_err_lsb=0.760762 max_err_bits=-0.3945",rc=0
+inv_exp,pade,16,"3",4,6.0,80.94,5.39,7616,"n=100 max_err_lsb=0.760762 max_err_bits=-0.3945",rc=0
+inv_exp,pade,16,"3",5,8.0,85.78,2.49,7616,"n=100 max_err_lsb=0.760762 max_err_bits=-0.3945",rc=0
+inv_exp,pade,32,"5",1,11.0,95.08,2.41,7616,"n=100 max_err_lsb=0.80296 max_err_bits=-0.3166",rc=0
+inv_exp,pade,32,"5",2,11.0,96.88,2.36,7616,"n=100 max_err_lsb=0.80296 max_err_bits=-0.3166",rc=0
+inv_exp,pade,32,"5",3,7.0,92.45,3.24,7616,"n=100 max_err_lsb=0.80296 max_err_bits=-0.3166",rc=0
+inv_exp,pade,32,"5",4,10.0,88.38,2.95,7616,"n=100 max_err_lsb=0.80296 max_err_bits=-0.3166",rc=0
+inv_exp,pade,32,"5",5,8.0,91.73,4.91,7616,"n=100 max_err_lsb=0.80296 max_err_bits=-0.3166",rc=0
+inv_exp,gl_quad,16,"4",1,11.0,94.37,2.54,7616,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,16,"4",2,10.0,97.36,4.45,7616,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,16,"4",3,9.0,96.71,5.27,7616,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,16,"4",4,8.0,103.62,5.31,7616,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,16,"4",5,13.0,92.21,5.38,7616,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,32,"8",1,11.0,127.49,3.32,8000,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,32,"8",2,12.0,124.42,2.74,8000,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,32,"8",3,13.0,129.81,3.41,8000,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,32,"8",4,15.0,126.06,5.37,8000,"KeyError: 'x'",rc=0
+inv_exp,gl_quad,32,"8",5,10.0,120.24,2.40,8000,"KeyError: 'x'",rc=0
+inv_exp,poly,16,"5",1,12.0,95.66,2.32,7616,"n=100 max_err_lsb=0.7734 max_err_bits=-0.3707",rc=0
+inv_exp,poly,16,"5",2,12.0,88.63,5.38,7616,"n=100 max_err_lsb=0.7734 max_err_bits=-0.3707",rc=0
+inv_exp,poly,16,"5",3,9.0,90.83,2.37,7616,"n=100 max_err_lsb=0.7734 max_err_bits=-0.3707",rc=0
+inv_exp,poly,16,"5",4,9.0,95.95,2.98,7616,"n=100 max_err_lsb=0.7734 max_err_bits=-0.3707",rc=0
+inv_exp,poly,16,"5",5,8.0,84.56,2.35,7616,"n=100 max_err_lsb=0.7734 max_err_bits=-0.3707",rc=0
+inv_exp,poly,32,"13",1,15.0,130.78,3.07,7616,"n=100 max_err_lsb=0.905796 max_err_bits=-0.1427",rc=0
+inv_exp,poly,32,"13",2,11.0,109.7,5.28,7616,"n=100 max_err_lsb=0.905796 max_err_bits=-0.1427",rc=0
+inv_exp,poly,32,"13",3,14.0,108.45,4.28,7616,"n=100 max_err_lsb=0.905796 max_err_bits=-0.1427",rc=0
+inv_exp,poly,32,"13",4,11.0,107.75,4.30,7616,"n=100 max_err_lsb=0.905796 max_err_bits=-0.1427",rc=0
+inv_exp,poly,32,"13",5,11.0,108.45,2.44,7616,"n=100 max_err_lsb=0.905796 max_err_bits=-0.1427",rc=0
+inv_exp,lookup,16,"8",1,10.0,97.47,2.66,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,16,"8",2,7.0,91.8,3.46,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,16,"8",3,8.0,85.87,3.28,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,16,"8",4,7.0,80.36,2.67,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,16,"8",5,7.0,84.18,2.48,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,32,"8",1,8.0,94.81,2.47,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,32,"8",2,9.0,99.79,2.49,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,32,"8",3,9.0,96.23,2.74,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,32,"8",4,9.0,101.12,2.60,7616,"KeyError: 'x'",rc=0
+inv_exp,lookup,32,"8",5,10.0,100.06,2.47,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,16,"8",1,8.0,88.52,4.24,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,16,"8",2,10.0,94.15,3.11,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,16,"8",3,11.0,94.66,5.40,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,16,"8",4,12.0,96.51,5.38,7616,"KeyError: 'x'",rc=0
+sigmoid,lookup,16,"8",5,7.0,87.19,2.95,7616,"KeyError: 'x'",rc=0

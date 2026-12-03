@@ -1,0 +1,22 @@
+\section{Experimental Setup}\label{sec:experiments}
+
+\subsection{Environment}
+All measurements ran on an Intel Core i7-1360P (16 threads, 30 GB RAM) under Linux 6.8.0, one benchmark at a time with no other benchmark running. The software was Python 3.12.3 with mpmath 1.4.1, Circom 2.2.3 with snarkjs 0.7.6 for Groth16, and Noir (nargo) 1.0.0 with the Barretenberg command-line tool \texttt{bb} 6.0.0 for UltraHonk, the default scheme of that release. Groth16 used per-circuit phase-2 keys with one contribution on top of a local Powers-of-Tau file ($2^{14}$ below 16384 constraints, $2^{17}$ above), with a fixed entropy string. These keys are for benchmarking only, not a secure ceremony. E1 to E5 label the benchmark runs below.
+
+\subsection{Domains, grids and accuracy metric}
+Functions are evaluated on $\exp$ over $[-16,16)$, $\ln$ over $[2^{-8},2^{16})$, $\sqrt{x}$ over $[0,2^{16})$ and $\sigma$ over $[-16,16)$, all at $f=32$. The Balancer workload uses $f=64$, and the Uniswap workload takes an integer tick and returns a value at scale 96. The error grid contains every segment boundary of the method with its two neighbours, 4096 evenly spaced inputs, and 4096 uniform random inputs drawn with seed 547. Reference values come from mpmath at 60 digits for the primitives, 80 digits for the Uniswap workload and 50 digits for Black--Scholes. The error of an output $\hat y$ against the exact value $y$ is measured by the mixed error
+\begin{equation}\label{eq:mix}
+  e_{\mathrm{mix}}(x)=\frac{|\hat y-y|}{\max(1,|y|)},
+\end{equation}
+which is absolute error for $|y|<1$ and relative error otherwise. The maximum over the grid gives the error in bits, $\log_2\max(1,\max_x e_{\mathrm{mix}}(x)\,2^{f})$. This is the same unit as the bit errors of Sridhar et al.~\cite{sridhar2026efficiently}. The targets are $\varepsilon\in\{2^{-12},2^{-20}\}$.
+
+\subsection{Cost and timing}
+R1CS constraints come from \texttt{snarkjs r1cs info}. Noir's intermediate representation (ACIR) opcodes come from \texttt{nargo info}, and UltraHonk gates come from \texttt{bb gates}. For Groth16 and UltraHonk, we time witness generation, proving and verification. Each timing is the median of five runs after one warm-up run. Across the 62 proved circuits, the interquartile range was a median of 2.8\% (maximum 8.9\%) of the median for Groth16 proving and 5.6\% (maximum 15.7\%) for \texttt{bb} proving. We also record proof sizes in bytes.
+
+\subsection{Baselines and workloads}
+The baselines are the method families of \cref{sec:method}, each run through the optimizer with its best configuration per backend. The E1 sweep searched $s\in\{0,\dots,8\}$ and $d\in\{1,\dots,10\}$ for every family; the representative LUT ($s=8$) and GPOLY ($d=8$) rows of \cref{tab:main} miss both targets. For the DeFi workloads, the baselines are bit-exact Python ports of the on-chain code. The Balancer port follows the out-given-in path of Balancer v2 (WeightedMath, LogExpMath and FixedPoint at 18 decimals), and the Uniswap port is the TickMath bit-product algorithm at Q96, as in \cref{sec:method}, pinned to the source commits.
+
+The Balancer data set consists of 2000 random trades per pool, drawn with seed 20261203. Balances are uniform integers in $[10^{18},10^{27}]$ wei, and the input is uniform in $[1,\,0.3\,B_i]$. We use three weight ratios, $w\in\{1,4,\tfrac14\}$, for 50/50, 80/20 and 20/80 pools. The Uniswap data set contains 20001 evenly spaced ticks over $[-887272,887272]$, plus every tick with $|t|<1000$. The reference is the exact value $\sqrt{1.0001^{t}}\,2^{96}$ at 80 digits.
+
+\subsection{Correctness gate}
+Every circuit must pass a correctness gate before its numbers are reported. The Circom witness and the Noir execution must give identical outputs to the interpreter on 10 inputs per circuit (2 endpoints and 8 random, seed 547). A mismatch is a bug, and no numbers are reported from such a circuit. In the current run all 34 circuits pass. For soundness, tamper tests shift the first hint by one unit on three circuits covering the range-reduction, ln-exponent and square-root hints (\texttt{exp\_rr\_pwp\_s4\_d4}, \texttt{ln\_rr\_pwp\_s4\_d3}, \texttt{sqrt\_hint}), and the witness generator rejects every result.

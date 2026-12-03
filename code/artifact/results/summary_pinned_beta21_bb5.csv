@@ -1,0 +1,9 @@
+function,method,log_scale,n,median_pk_ms,median_total_prove_ms,median_prove_ms_per_call,median_verify_ms,median_proof_bytes,circuit_size_gates
+sigmoid,gl_quad,16,5,,,,,7616.0,
+sigmoid,gl_quad,32,5,,,,,7616.0,
+sigmoid,lookup,16,5,,,,,7616.0,
+sigmoid,lookup,32,5,,,,,7616.0,
+sigmoid,pade,16,5,,,,,7616.0,
+sigmoid,pade,32,5,,,,,7616.0,
+sigmoid,poly,16,5,,,,,7616.0,
+sigmoid,poly,32,5,,,,,7616.0,

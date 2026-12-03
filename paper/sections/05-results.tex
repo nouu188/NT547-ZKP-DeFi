@@ -1,0 +1,73 @@
+\section{Results}\label{sec:results}
+
+\subsection{Main comparison}\label{sec:res-main}
+At $\varepsilon=2^{-20}$, \cref{tab:main} lists the optimizer pick of each family by predicted R1CS cost. Measured selection finds configurations up to 8\% cheaper, for example exp PWP at $\varepsilon=2^{-12}$ with $(s,d)=(5,4)$ uses 356 constraints against 386. Exp PWP has the fewest R1CS constraints for exp (421), and sigmoid with symmetry folding has the fewest for sigmoid (417 constraints, 3464 gates). The hint-and-verify square root is exact and uses 221 constraints. The LUT ($s=8$) and GPOLY ($d=8$) baselines miss both targets, with 26--36 and 29--48 error bits, whereas $\varepsilon=2^{-20}$ allows 12 bits. The Pad\'{e} and GL variants of exp need 1.8--2.9 times the R1CS constraints of RR+PWP (848 and 1405 against 481), and GL for ln needs 2.6 times, yet their UltraHonk gates lie within 5\% of the hybrid counts. Single-evaluation proving times are nearly flat, at 0.32--0.38~s (Groth16) and 0.08--0.10~s (UltraHonk) across methods.
+
+\begin{table}[t]
+  \centering
+  \caption{Optimizer pick per family meeting $\varepsilon=2^{-20}$, by predicted R1CS cost (E1). Error bits are $\log_2\max(1,e_{\mathrm{mix}}2^{32})$, so the target allows 12 bits. Bold marks the minimum per function. The GL 0.0 is for the honest prover; a malicious prover can reach 4.5--7.6 bits (\cref{sec:discussion}). Depths are in the companion report.}
+  \label{tab:main}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llrrrr}
+    \toprule
+    Function & Family & Err.\ bits & R1CS & UH gates & Config \\
+    \midrule
+    $\exp$ & PWP & 11.4 & \textbf{421} & \textbf{3753} & $s{=}6$, $d{=}4$ \\
+    $\exp$ & RR+PWP & 9.4 & 481 & 5491 & $s{=}5$, $d{=}2$ \\
+    $\exp$ & RR+Pad\'{e} & 4.7 & 848 & 5258 & $m{=}3$ \\
+    $\exp$ & RR+GL & 0.0 & 1405 & 5288 & $n{=}4$ \\
+    $\ln$ & RR+PWP & 10.4 & \textbf{484} & \textbf{4164} & $s{=}5$, $d{=}2$ \\
+    $\ln$ & RR+GL & 11.7 & 1278 & 4262 & $n{=}4$ \\
+    $\sqrt{x}$ & hint & 0.0 & 221 & 3466 & exact floor \\
+    $\sigma$ & sym+PWP & 8.9 & \textbf{417} & \textbf{3464} & $s{=}5$, $d{=}4$ \\
+    $\sigma$ & exp+div & 10.4 & 675 & 5408 & $s{=}4$, $d{=}2$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Backend-aware selection}
+Across 216 configurations compiled on both backends, the cheapest $(s,d)$ differs between R1CS and UltraHonk in 10 of the 12 combinations of three families and four targets from $2^{-12}$ to $2^{-24}$. R1CS prefers more segments and lower degree, and UltraHonk fewer segments and higher degree (\cref{fig:select}). At $\varepsilon=2^{-20}$ the optima are $(s,d)=(5,4)$ for R1CS and $(4,5)$ for UltraHonk for sigmoid, and $(6,4)$ and $(4,7)$ for exp PWP. Using the other backend's optimum costs up to 101\% more (exp PWP in R1CS), and 10\% more for sigmoid in UltraHonk.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_select_col}
+  \caption{Cost above each backend's family optimum against segment bits $s$ at $\varepsilon=2^{-20}$ (E2). The two backends reach their minima at different $s$ in all three panels.}
+  \label{fig:select}
+\end{figure}
+
+\subsection{Batching and ablations}
+Batching (E3) leaves the R1CS cost per evaluation fixed (417 constraints for sigmoid), but UltraHonk gates per evaluation fall from 3464 to 244 at batch size 64 as the fixed overhead amortizes. At that batch size, sigmoid is cheaper than the LUT ($s{=}8$) on both backends (417 against 599 constraints) and far more accurate ($1.1\times10^{-7}$ against $1.6\times10^{-2}$). Lazy rescaling lowers predicted R1CS constraints by 3.4\% (median over 634 configuration pairs), with a saving of 19.4\% for $d\le 3$ but $-48.3\%$ for $d\ge 7$, and the optimizer selects it in every E1 and E2 optimum. Range reduction on exp over $[-16,16)$ costs 1.19--1.20 times the direct PWP, and direct PWP is infeasible for ln.
+
+\subsection{DeFi workloads}
+\cref{tab:workloads} reports the three workloads with the most informative variants. For Balancer on the 50/50 pool, the direct formula overpays in 48.9\% of trades and the cancellation-free form in 52.7\%, but the latter has a maximum relative error of $2.2\times10^{-18}$, about 3400 times below the on-chain port's $7.3\times10^{-15}$. Safe rounding with $\delta=18447/2^{64}$ overpays in none of the 2000 trades, at a maximum error of $1.0\times10^{-15}$. The margin is four times the maximum error observed on a separate set of 15126 trades. On the 20/80 pool the port reaches $4.3\times10^{-10}$, because its generic \texttt{powDown} path pads by $10^{-14}$ and then cancels.
+
+TickMath's Q128 products exceed the proof field, so the Q96 port is the baseline. Our Uniswap circuit uses 3979 R1CS constraints, 41\% fewer than the port's 6699, but 9406 UltraHonk gates against 6001, 57\% more. Its maximum relative error is $7.6\times10^{-29}$ before rounding and $2.3\times10^{-10}$ after rounding to Q64.96, one unit of the integer output at the smallest price, as TickMath is.
+
+For Black--Scholes (W3) we price 2000 random options and 84 edge cases at $f=48$, with range checks enforcing $|d|<32$. The adaptive circuit, with PWP logarithm and exponential, a folded PWP for the normal CDF $\Phi$, and a hint for the square root, reaches $1.6\times10^{-13}$ of spot at 6289 constraints and 13143 gates. A 1024-entry lookup for $\Phi$ gives $1.2\times10^{-2}$, and the logistic shortcut $\Phi\approx\sigma(1.702x)$ gives $1.9\times10^{-2}$. Outputs above the exact value (46\%) exceed it by at most the maximum error. Safe rounding would remove them, but we did not evaluate it.
+
+\begin{table}[t]
+  \centering
+  \caption{Selected DeFi variants (E4, E5; accuracy from \texttt{workloads\_accuracy.csv}). Max.\ error is relative for Balancer and Uniswap (after rounding to Q64.96) and $|\hat C-C|/S$ for Black--Scholes. Overpay is the fraction of outputs above the exact value. The companion report gives timings and all variants.}
+  \label{tab:workloads}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrr}
+    \toprule
+    Variant & Max.\ error & Overpay & R1CS / UH \\
+    \midrule
+    \multicolumn{4}{l}{\emph{Balancer, 50/50 pool}} \\
+    Direct & $2.2\times10^{-12}$ & 0.489 & 3552 / 4251 \\
+    Cancel-free & $2.2\times10^{-18}$ & 0.527 & 5170 / 4630 \\
+    Cancel-free, safe & $1.0\times10^{-15}$ & 0.000 & 5309 / 4638 \\
+    On-chain port & $7.3\times10^{-15}$ & 0.000 & -- \\
+    \multicolumn{4}{l}{\emph{Black--Scholes call, 2000 options}} \\
+    Adaptive & $1.6\times10^{-13}$ & 0.456 & 6289 / 13143 \\
+    $\Phi$ lookup (1024) & $1.2\times10^{-2}$ & 0.489 & 7442 / 11683 \\
+    $\Phi\approx\sigma(1.702x)$ & $1.9\times10^{-2}$ & 0.653 & 6289 / 14020 \\
+    \multicolumn{4}{l}{\emph{Uniswap v3, 20001 ticks}} \\
+    Q96 port & $2.2\times10^{-10}$ & 0.500 & 6699 / 6001 \\
+    Ours (RR+PWP) & $2.3\times10^{-10}$ & 0.512 & 3979 / 9406 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

@@ -1,0 +1,143 @@
+\chapter{Implementation}\label{ch:implementation}
+
+This chapter describes how the design of Chapter~\ref{ch:design} was built, and how the reader can rebuild the numbers. Section~\ref{sec:impl-env} lists the environment and the tool versions, including those of the authors' artifact. Section~\ref{sec:impl-code} describes the code layout. Section~\ref{sec:impl-emit} shows what the emitters produce for a small circuit. Section~\ref{sec:impl-crosscheck} describes the cross-check and the tamper tests, and Section~\ref{sec:impl-repro} gives the commands.
+
+\section{Environment and toolchain}\label{sec:impl-env}
+All measurements ran on an Intel Core i7-1360P with 16 logical threads and 30 GB of RAM, under Ubuntu with Linux 6.8.0-151-generic. The benchmark runs were strictly sequential, with no other benchmark running. The CPU governor was not controlled. \cref{tab:versions} lists the versions that produced the numbers. The compiler and prover versions are the ones recorded in the benchmark environment file.
+
+\begin{table}[t]
+  \centering
+  \caption[Software versions]{Software versions used for every measurement in this report (from \texttt{code/results/bench\_env.txt} and \texttt{code/TOOLCHAIN.md}).}
+  \label{tab:versions}
+  \footnotesize
+  \begin{tabular}{lll}
+    \toprule
+    Component & Version & Role \\
+    \midrule
+    Python & 3.12.3 & interpreter, emitters, optimizer, benchmark driver \\
+    mpmath & 1.4.1 & 60-digit references and coefficient fitting \\
+    numpy, scipy, pandas, matplotlib & 2.5.5, 1.18.1, 3.1.2, 3.11.2 & analysis and figures \\
+    Circom & 2.2.3 & R1CS compiler and witness generator \\
+    circomlib & 2.0.5 & standard templates (used by the smoke circuits) \\
+    snarkjs & 0.7.6 & Groth16 setup, prove, verify, R1CS statistics \\
+    Node.js & v24.16.0 & runs the Circom witness generators and snarkjs \\
+    nargo (Noir) & 1.0.0 & ACIR compilation, execution and opcode counts \\
+    Barretenberg \texttt{bb} & 6.0.0 & UltraHonk gate counts, proofs and verification \\
+    Authors' artifact (R1) & Zenodo 21706296 & timed reproduction of Table~2 (Chapter~\ref{ch:reproduction}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The Groth16 keys were generated from local Powers-of-Tau files. The file \texttt{pot14} serves circuits with fewer than 16384 constraints. Larger circuits use \texttt{pot17}, which was also generated locally from a single contribution with a fixed entropy string. The public Powers-of-Tau files could not be downloaded from the usual hosts when the study was run. Both files are for benchmarking only, and they are not a secure ceremony. The file hashes are recorded in \texttt{code/results/bench\_env.txt}.
+
+\section{Code layout}\label{sec:impl-code}
+The code is in the \texttt{code/} directory of the project. The core package \texttt{zkapprox} has the following modules.
+\begin{itemize}
+  \item \texttt{ir.py}: the IR (\texttt{Circuit}, \texttt{Node}), the interval analysis, the predicted R1CS cost, the bit-exact \texttt{evaluate}, and the reference hint functions \texttt{hint\_floordiv}, \texttt{hint\_isqrt}, \texttt{hint\_ilog2} and \texttt{hint\_exp\_pos}.
+  \item \texttt{poly.py}: Horner evaluation in the lazy and naive modes.
+  \item \texttt{fit.py}: coefficient fitting at 60 digits, with the Chebyshev nodes and the Pad\'{e} and GL constants.
+  \item \texttt{methods.py}: the composable cores (\texttt{lut\_core}, \texttt{pwp\_core}, \texttt{exp\_rr\_core}, \texttt{ln\_rr\_core}, \texttt{sqrt\_core}, \texttt{div\_core}, \texttt{sigmoid\_sym\_core}, \texttt{sym\_fold\_core}) and the builders for each method family.
+  \item \texttt{workloads.py}: the Balancer (cancellation-free and adaptive), Uniswap (port and ours) and Black--Scholes circuits.
+  \item \texttt{errors.py}: the error metrics on the grids of Chapter~\ref{ch:evaluation}.
+  \item \texttt{optimize.py}: the optimizer and the Pareto frontier.
+  \item \texttt{emit\_circom.py} and \texttt{emit\_noir.py}: the two emitters.
+  \item \texttt{refs.py}, \texttt{defi\_refs.py}: the 60-digit references and the bit-exact Python ports of the on-chain code.
+  \item \texttt{backend.py}: the compile, witness, prove and verify calls, with the exact commands listed in Section~\ref{sec:impl-repro}.
+  \item \texttt{tests/}: pytest unit tests (119 passed and 2 expected failures in the last run).
+\end{itemize}
+The \texttt{bench/} directory has the drivers: \texttt{sweeps.py} (the optimizer sweeps), \texttt{workload\_eval.py} (the DeFi workloads), \texttt{run.py} (the proving experiments E1 to E5), \texttt{crosscheck.py} (the correctness gate), and \texttt{calibrate.py} (the cost-model fit). All results are written as CSV files under \texttt{code/results/}, and the figures are generated from those files by \texttt{code/plots/make\_figures.py}.
+
+\section{Emitters and hint functions}\label{sec:impl-emit}
+The two emitters walk the same node list. The Circom emitter writes one template per circuit. Each truncation, split and range check becomes a \texttt{Dec(n)} template that decomposes a value into $n$ boolean signals and asserts that they sum back to the value. Each hint is computed by a Circom function, and the Noir emitter uses unconstrained functions that call the same algorithms. Four hint functions are used: floor division, integer square root, integer logarithm and the exponential of Section~\ref{sec:methods}. Each has an identical integer algorithm in the interpreter, in Circom and in Noir, so the prover's witness is the same in all three.
+
+Every hint argument must be a non-negative integer below $2^{126}$. The builder asserts this bound, so that Noir can use bounded arithmetic in the hint and the value never wraps. \cref{lst:sqrt-circom,lst:sqrt-noir} show the emitted code for a small circuit, the exact square root of $x$ on $[0,2^{16})$ at scale $f=8$. The scale is reduced from the paper's $f=32$ so that the listing fits on a page. The constants change with $f$, and the structure does not.
+
+\begin{lstlisting}[language=,caption={Excerpt of the Circom output for the exact square root at $f=8$ (\texttt{emit\_circom}). The template computes $Y=\lfloor\sqrt{256X}\rfloor$ with the hint \texttt{isqrt} and checks it with two range-checked residuals. The long constant is $p-1$, which encodes $-1$ in the field.},label={lst:sqrt-circom}]
+template Main() {
+    signal input in_x;
+    signal output out_y;
+    component in0 = Dec(24);
+    in0.in <== in_x;
+    signal s1 <== 256 * in_x;
+    signal s2 <-- isqrt(s1);
+    component h2 = Dec(16);
+    h2.in <== s2;
+    signal s3 <== s2 + 0;
+    component rc4 = Dec(16);
+    rc4.in <== s3;
+    signal s5 <== s2 * s2;
+    signal s6 <== s1 - s5;
+    component rc7 = Dec(18);
+    rc7.in <== s6;
+    signal s8 <== 1 * s5 + 2 * s2 + 21888242871839275222246405745257275088548364400416034343698204186575808495616 * s1;
+    component rc9 = Dec(18);
+    rc9.in <== s8;
+    out_y <== s2;
+}
+\end{lstlisting}
+
+\begin{lstlisting}[language=,caption={The matching Noir output for the same circuit (\texttt{emit\_noir}). The hint is called in an \texttt{unsafe} block and then constrained by the range checks and the product, which is the same design as the Circom output.},label={lst:sqrt-noir}]
+fn main(x: Field) -> pub [Field; 1] {
+    let v0 = x;
+    v0.assert_max_bit_size::<24>();
+    let v1 = 256 * v0;
+    // Safety: the hint is range-checked below and pinned by the constraints that use it.
+    let h2: Field = unsafe { hint_isqrt(v1) };
+    let d2 = h2;
+    d2.assert_max_bit_size::<16>();
+    let v3 = h2 + 0;
+    v3.assert_max_bit_size::<16>();
+    let v5 = h2 * h2;
+    let v6 = v1 - v5;
+    v6.assert_max_bit_size::<18>();
+    let v8 = 1 * v5 + 2 * h2 + 21888242871839275222246405745257275088548364400416034343698204186575808495616 * v1;
+    v8.assert_max_bit_size::<18>();
+    [h2]
+}
+\end{lstlisting}
+
+The Circom code for this circuit has 66 lines, the Noir code 79 lines, and the Noir code also contains the unconstrained helper functions. The tiny circuit shows the two properties the design relies on. The hint value is never trusted: each use of \texttt{h2} is followed by a range check or a product constraint. The Circom operator \texttt{<--} assigns a value without adding a constraint, so the constraints that follow it are what pin the value. The second property is the identity of the arithmetic. The same integer expression $256X-Y^{2}$ appears in both languages, so the interpreter's error values describe both circuits.
+
+\section{Cross-check and tamper tests}\label{sec:impl-crosscheck}
+The correctness gate (\texttt{bench/crosscheck.py}) runs every circuit through the three consumers. For each circuit it evaluates two endpoints and eight random inputs drawn with seed 547. The Circom witness is checked with \texttt{snarkjs wtns check}, and the Noir output comes from \texttt{nargo execute}. Both must equal the interpreter's integer output exactly. A mismatch is treated as a bug, and no numbers are reported from such a circuit.
+
+The gate covers 34 circuits: 15 method circuits (LUT, PWP, GPOLY, the exp and ln range-reduced variants with polynomial, PWP, Pad\'{e} and GL inners, sqrt by hint, sigmoid by symmetry and expdiv) and 19 synthetic circuits, one per IR operation. All 34 pass. Every circuit also produces a Groth16 proof that verifies and an UltraHonk proof that verifies.
+
+The soundness test checks that the constraints reject a wrong hint. For three circuits (\texttt{exp\_rr\_pwp\_s4\_d4}, \texttt{sqrt\_hint}, \texttt{ln\_rr\_pwp\_s4\_d3}), the first hint is increased by one unit in the witness, and the witness generator rejects the result. The test uses \texttt{emit\_circom(circuit, tamper\_hint=k)} to shift the $k$-th hint, and the check is \texttt{snarkjs wtns check}. This test does not cover every hint of every circuit. It shows that the range checks and identities bind the hint in the three methods that depend on hints for correctness.
+
+The predicted R1CS cost is compared with the compiled constraint count for each circuit. The ratio of actual to predicted constraints lies between 1.03 and 1.91, with a median of 1.20. The IR omits the linear selector and recomposition equalities that the compiler adds, and the IR cost model of Section~\ref{sec:optimizer} is therefore a lower estimate rather than an exact count. The optimizer uses the compiled counts for its final choice.
+
+\section{Reproduction}\label{sec:impl-repro}
+Every number in Chapters~\ref{ch:reproduction} and~\ref{ch:evaluation} comes from a CSV file under \texttt{code/results/} or \texttt{code/artifact/results/}. The commands below regenerate those files. They are run from the project root unless stated, and they use the Python virtual environment in \texttt{code/.venv}. The tool directories are added to the path with \texttt{export PATH="\$HOME/.local/bin:\$HOME/.nargo/bin:\$HOME/.bb:\$PATH"}, as in \texttt{code/TOOLCHAIN\_USAGE.md}.
+
+\begin{table}[t]
+  \centering
+  \caption{Commands that regenerate the results, and the files they write. Timings depend on the machine; constraint and gate counts do not.}
+  \label{tab:commands}
+  \scriptsize
+  \begin{tabular}{@{}p{0.2\textwidth}p{0.5\textwidth}p{0.26\textwidth}@{}}
+    \toprule
+    Purpose & Command & Output \\
+    \midrule
+    Unit tests & \texttt{code/.venv/bin/python -m pytest code/zkapprox/tests -q} & pytest summary \\
+    Correctness gate & \texttt{code/.venv/bin/python code/bench/crosscheck.py} & \texttt{crosscheck.csv}, \texttt{crosscheck\_summary.txt} \\
+    Optimizer sweeps (E1, E4) & \texttt{cd code \&\& .venv/bin/python bench/sweeps.py --workers 14} & \texttt{sweep\_r1cs.csv}, \texttt{best\_r1cs.csv}, ablations \\
+    Proving experiments & \texttt{cd code \&\& .venv/bin/python bench/run.py --exp E1} (E2, E3, E4, E5) & \texttt{bench\_e1..e5.csv} \\
+    DeFi accuracy (W1, W2) & \texttt{cd code \&\& .venv/bin/python bench/workload\_eval.py --workers 14} & \texttt{workloads\_accuracy.csv}, search CSVs \\
+    W1 cancellation-free only & \texttt{cd code \&\& .venv/bin/python bench/workload\_eval.py --only-cancelfree --workers 14} & rows of \texttt{workloads\_accuracy.csv} \\
+    W3 Black--Scholes accuracy & \texttt{cd code \&\& .venv/bin/python bench/workload\_eval.py --only-bs --workers 14} & W3 rows of \texttt{workloads\_accuracy.csv} \\
+    Cost-model fit & \texttt{cd code \&\& .venv/bin/python bench/calibrate.py} & \texttt{cost\_model\_fit.txt} \\
+    Re-implementation of the paper's setting (R2, E6) & \texttt{cd code \&\& ulimit -s unlimited \&\& .venv/bin/python bench/repro\_e6.py} & \texttt{bench\_e6.csv}, \texttt{e6\_summary.txt}, \texttt{e6\_ours\_candidates.csv} \\
+    Authors' artifact, timed matrix (R1) & \path{cd code/artifact} then \texttt{analysis/run\_matrix.sh} (one config: \texttt{run\_one.sh}) & \path{results/bench.csv}, \path{results/logs/} \\
+    Artifact summary & \texttt{python3 analysis/summarize2.py results/bench.csv > results/summary.csv} & \texttt{results/summary.csv} \\
+    Artifact honest error (no timing) & \texttt{analysis/err\_pass.sh} & \texttt{results/err\_summary.csv} \\
+    Figures & \texttt{code/.venv/bin/python code/plots/make\_figures.py} & \texttt{paper/figures/*.pdf} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The artifact runs (R1) use the artifact's own generators and prover scripts, in a Python 3.12.3 virtual environment at \texttt{code/artifact/.venv} with the packages of its \texttt{requirements.txt}. The artifact's appendix asks for Python 3.13, which was not installed. The Noir and Barretenberg binaries are those of Section~\ref{sec:impl-env}, and they are placed on the path for each run, so the system installation is not changed. The E6 driver (R2) writes the rows of Table~\ref{tab:repro-errors} and Table~\ref{tab:cost} of Chapter~\ref{ch:reproduction}. Its parameter sweep is recorded in \texttt{code/results/e6\_sweeps.json}, and the candidate list of the matched-accuracy step is in \texttt{e6\_ours\_candidates.csv}.
+
+The compile steps are the ones in \texttt{code/TOOLCHAIN\_USAGE.md}. For Circom, the circuit is compiled with \texttt{circom main.circom --r1cs --wasm --sym -l <code>/circom/node\_modules}, and the constraints are counted with \texttt{snarkjs r1cs info main.r1cs}. The witness is generated with \texttt{node main\_js/generate\_witness.js main\_js/main.wasm input.json witness.wtns}, and the Groth16 setup, prove and verify use the \texttt{snarkjs groth16} subcommands on the \texttt{pot14} or \texttt{pot17} file. For Noir, \texttt{nargo compile --force} builds the circuit, \texttt{nargo info --json} gives the ACIR opcode count, and \texttt{bb gates -b target/circuit.json} gives the UltraHonk gate count (the \texttt{circuit\_size} field). Proving uses \texttt{bb prove} and verification uses \texttt{bb verify}. Each timed step is run once as a warm-up and then five times, and the table reports the median and the interquartile range.
+
+The benchmark driver writes the environment record to \texttt{bench\_env.txt} and each experiment to its CSV file. The experiment log, which records each run and its outcome, is summarised in Appendix~\ref{app:log}.

@@ -1,0 +1,51 @@
+\chapter{The Paper We Read}\label{ch:paper}
+
+This chapter summarises the paper that the project reads and reproduces: Sridhar, Srinivasan, Papadopoulos and Papamanthou, ``Efficiently Provable Approximations for Non-Polynomial Functions,'' in the Proceedings of the 35th USENIX Security Symposium (USENIX Security 2026)~\cite{sridhar2026efficiently}. USENIX Security is ranked A* in the CORE conference ranking (per the CORE portal, portal.core.edu.au). The summary follows the paper's own text, its Table 2 (microbenchmarks) and its Table 3 (application benchmarks). Where the paper leaves a setting unstated, this chapter says so, because the reproduction in Chapter~\ref{ch:reproduction} has to choose those settings itself.
+
+\section{Problem}\label{sec:paper-problem}
+A zero-knowledge proof of a computation must express the computation with additions and multiplications over a finite field. A non-polynomial function such as $e^{-x}$ or $\sigma(x)$ is therefore first quantised: a real input is stored as an integer with a fixed number of fractional bits, and the function is then approximated with field arithmetic. The paper calls the number of bits the quantisation domain and considers 16, 32, 64 and 120 bits. Each approximation has three costs that the paper weighs against each other: the error that the approximation adds, the number of multiplications that a proof must check, and the multiplicative depth of the circuit.
+
+The paper states the prior options as lookup tables, piecewise linear approximations, and Taylor series~\cite{sridhar2026efficiently}. Lookup tables are accurate but grow with the quantisation domain. Piecewise and Taylor approximations need either many segments or high degree to reach a small error, and their depth grows as the error shrinks. The central claim of the paper is that its Gauss--Legendre (GL) method can reduce the error to the limit set by quantisation while keeping the multiplicative depth at a small constant ($\le 4$ in the abstract). The second method, a Pad\'{e} approximant, is presented as the first use of this family in zero-knowledge proofs, with a slightly larger error and a faster prover.
+
+\section{The Gauss--Legendre inverse check}\label{sec:paper-gl}
+The GL method starts from an integral identity. For $y>0$, the natural logarithm is
+\begin{equation}\label{eq:paper-ln}
+  \ln y=\int_{1}^{y}\frac{dt}{t}.
+\end{equation}
+The substitution $t=1+\tfrac{(y-1)(1+s)}{2}$ maps $s\in[-1,1]$ onto $t\in[1,y]$ and gives $dt/t=\frac{y-1}{2+(y-1)(1+s)}\,ds$. An $n$-point Gauss--Legendre rule approximates the integral over $s$ by a weighted sum of $n$ nodes $\xi_i$ with weights $w_i$, so
+\begin{equation}\label{eq:paper-gl}
+  \ln y\approx\sum_{i=1}^{n}w_i\,\frac{y-1}{2+(y-1)(1+\xi_i)}.
+\end{equation}
+Each term is a rational function of $y$. The constants $\xi_i$ and $w_i$ are fixed, so the sum has no growing depth when $n$ grows.
+
+The paper turns this identity into an \emph{inverse check} for an exponential. To evaluate $e^{r}$, the prover supplies a value $\hat y$ as a hint, and the circuit checks that the quadrature of Equation~\eqref{eq:paper-gl} at $\hat y$ returns $r$ within a tolerance. Each term of the sum is a division. The prover supplies each quotient as a witness, and the circuit checks the product that defines it. The sum for $\hat y$ is therefore a set of $n$ independent checks, which can be proved in parallel. The paper's error budget (Section~4.5.1) assigns up to 2 bits to the first step, 3 bits in total to the two inverse checks, and one further bit to the weighted sum. The method reports an error of about 4 bits for the functions in Table~2, and it reports the error as a single merged column because the value does not change with the quantisation domain.
+
+\section{The Pad\'{e} approximant}\label{sec:paper-pade}
+A Pad\'{e} approximant of order $(m,n)$ writes a function as a ratio $P_m(r)/Q_n(r)$ of two polynomials. For $e^{r}$ on $|r|\le\tfrac12$, the $(m,m)$ approximant matches the Taylor series of $e^{r}$ to order $2m$, but it uses polynomials of degree $m$ rather than $2m$. The paper argues that this halves the number of iterated multiplications and therefore the multiplicative depth, which it bounds by $O(\log d)$ with $d=\max(m,n)$. The paper's error bound for this construction is $2\lfloor\log d\rfloor+1$ bits (Section~4.5.2). The authors set $m=n$ in all experiments and state that the choice was made for the best prover time at a given error. The quotient $P_m/Q_m$ is a prover-supplied witness that the circuit checks with a multiplication, so the method has one division per evaluation.
+
+\section{Implementation and setup}\label{sec:paper-setup}
+The paper implements its methods, the baselines and the benchmarks in Noir with the Barretenberg backend (UltraPLONK, with KZG commitments on the BN254 curve)~\cite{sridhar2026efficiently}. The witness is generated in Python with the arbitrary-precision library mpmath, which the paper says is accurate enough for the error measurements. The hardware is a 2023 MacBook Pro with an Apple M3 Pro processor, 36 GB of memory and 12 cores, with the default Barretenberg parallelism.
+
+The benchmark protocol is as follows. The inputs are drawn uniformly at random from $[-1,1]$, and rescaling is used to map the quantisation domain onto this interval. Prover times are ``amortised over 100 calls'': the cumulative proving time for 100 evaluations is divided by 100 and reported per call. The verifier takes 3 to 5 ms, and the proofs are 7.6 to 10.7 KiB (Table~2 caption). The paper does not state the Noir or Barretenberg version numbers in its body, and it does not state the Pad\'{e} order, the Taylor degree or the GL node count per function. These settings are needed for any reproduction, and Chapter~\ref{ch:reproduction} describes how they were chosen.
+
+\section{Key claims}\label{sec:paper-claims}
+The paper's main claims, as printed, are as follows.
+\begin{itemize}
+  \item \textbf{Error.} For $\sigma(x)$ and $e^{-x}$, the GL error is 4 bits at every quantisation domain (merged cell). The Pad\'{e} error is 2, 4, 4 and 6 bits at 16, 32, 64 and 120 bits. The lookup error is 1, 3, 5 and 7 bits, the piecewise linear error is 5 bits at 16 and 32 bits, and the Taylor error for $e^{-x}$ is 4, 6, 8 and 10 bits (12 bits at 120 bits for $\sigma(x)$; Table~2).
+  \item \textbf{Prover time at 16 and 32 bits.} For $\sigma(x)$ the paper reports 1.05, 4.18, 1.00, 0.98 and 1.09 ms per call at 16 bits for lookup, piecewise, Taylor, Pad\'{e} and GL, and 1.48, 6.59, 1.21, 1.03 and 1.26 ms at 32 bits (Table~2).
+  \item \textbf{Speed-ups.} At 16 and 32 bits, GL is ``up to 19$\times$, 11.7$\times$ and 1.25$\times$ faster'' than lookups, piecewise and Taylor, and Pad\'{e} is ``up to 20.1$\times$, 15.8$\times$ and 1.7$\times$ faster'' (Section~5.1). The introduction gives 2.8$\times$ for Pad\'{e} against Taylor, so the paper's two statements disagree on that ratio.
+  \item \textbf{Application benchmarks.} At 120 bits, GL reaches 5 bits on Kepler's equation and 4 bits on a Bancor pricing function, against 8 bits for Pad\'{e} and 10 bits for Taylor. Prover times are 96 and 74 ms for GL, 98 and 75 ms for Pad\'{e} (Table~3).
+  \item \textbf{Depth.} The GL circuit has a constant multiplicative depth of at most 4, independent of the error target (abstract).
+\end{itemize}
+
+\subsection*{Claims tested in this report}
+The reproduction does not test every claim. It tests the following, and it labels each one in Chapter~\ref{ch:reproduction}.
+\begin{enumerate}
+  \item[C1.] Per-call prover times of the Lookup, Taylor, Pad\'{e} and GL circuits for $\sigma(x)$ and $e^{-x}$ at 16 and 32 bits (16 cells of Table~2).
+  \item[C2.] The GL error of about 4 bits for $\sigma(x)$ and $e^{-x}$.
+  \item[C3.] The Pad\'{e} error of 2 bits at 16 bits and 4 bits at 32 bits.
+  \item[C4.] The baseline errors of the lookup, piecewise and Taylor methods at 16 and 32 bits.
+  \item[C5.] The slow-down of the lookup circuit at 32 bits relative to Pad\'{e} (1.48 against 1.03 ms for $\sigma(x)$), which the paper's largest speed-up ratio over lookups depends on.
+  \item[C6.] The speed-up ratios of the text in Section~5.1, which the reproduction recomputes from the per-call times.
+\end{enumerate}
+The depth claim (C7) is not tested as a separate item. The depth in our circuits includes the range-reduction products of the exponential, so it is not directly comparable with the paper's count, and Chapter~\ref{ch:reproduction} says so where it matters. The application benchmarks of Table~3 are not reproduced, because the paper does not release the Kepler or Bancor circuits.
